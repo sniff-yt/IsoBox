@@ -7,11 +7,11 @@ First open-source release of **IsoBox**, bundling offline multi-architecture QEM
 | Field | Value |
 |---|---|
 | **File** | `IsoBox-debug.apk` |
-| **Size** | **86.90 MB** (`91,117,994` bytes — well under `150 MB` target) |
+| **Size** | **87.36 MB** (`91,602,938` bytes — well under `150 MB` target) |
 | **Package ID** | `com.isobox.vm` |
 | **Version** | `1.0.0` (`versionCode = 1`) |
 | **Android** | Android 8.0+ (`minSdk 26`, `targetSdk 35`, `compileSdk 36`, `arm64-v8a`) |
-| **SHA-256** | `d93272b33884692938a80fdb4d8009dee07eea8c0a05b407699044bd94b1ec33` |
+| **SHA-256** | `b3b562294de16e6195073f094c5bca87cebd3bfb0c73285ae913ff951e66c249` |
 | **Tests** | **`40 / 40` passing** (`IsoBoxCoreTests`: 8, `QemuCommandSuiteTest`: 32) |
 
 ### ✨ Highlights
@@ -24,10 +24,12 @@ First open-source release of **IsoBox**, bundling offline multi-architecture QEM
 - **Pre-installed offline QEMU 9.1.2-r1 overlay (`63.07 MB` bundled)**:
   - `qemu-system-x86_64`, `qemu-system-ppc`, `qemu-system-aarch64`, `qemu-system-arm`, and `qemu-img`
   - Host VirtIO & display modules (`virtio-vga`, `virtio-gpu`, `virtio-gpu-pci`, `qxl`), VirtIO ROMs, and EDK2 firmware (`x86_64`, `aarch64`, `arm`)
-- **Material 3 Expressive 3D PC Workbench**:
+- **Material 3 Expressive 3D PC Workbench (High-Detail Hardware Pass)**:
   - Soft pastel M3 Expressive cyclorama studio backdrop, sculptural tonal forms, floating pill toolbar, and responsive mobile header
-  - **14 Blender 4.0 `.glb` models** incl. new `cpu_chip`, `case_fan`, `sata_ssd`, and `mb_heatsink` (VRM armor + CMOS battery)
-  - Interactive **9-part PC Assembly** with slide/snap animations, CPU temp/fan RPM readout, and live POST error diagnostics (`00 No CPU`, `53 No RAM`, `Thermal Alert`, `No Power`)
+  - **14 high-detail Blender 4.0 `.glb` models**: finned rear I/O shroud + 12-phase VRM chokes/caps + LGA/AM5 socket ILM + 4× latched DDR5 DIMMs (`mb_heatsink.glb`), scalloped nickel CPU IHS + SMDs (`cpu_chip.glb`), 38-fin split vapor-chamber GPU + 4 copper pipes + 12VHPWR + dual swept fans (`gpu_rtx.glb`), 24-fin dual-bank tower cooler (`cooler_tower.glb`), grooved DDR5 RAM, ribbed NVMe, bolted 2.5" SATA SSD, modular PSU, and 11-blade fans
+  - Upgraded chassis: top magnetic dust mesh, 7× rear PCIe slot covers, PSU shroud vents, 4× rubber grommets, front I/O (`USB-C`, `2× USB-A`, `2× 3.5mm audio`, physical Power/Reset), 5 chassis fans (3× front intake + rear + top)
+  - Individually sleeved multi-strand **24-pin ATX**, **8-pin EPS**, **12VHPWR GPU**, and **SATA data** cables with tangent-aligned cable combs and molded plugs
+  - Interactive **9-part PC Assembly** with CPU temp/fan RPM readout and live POST error diagnostics (`00 No CPU`, `53 No RAM`, `Thermal Alert`, `No Power`)
   - Recessed chamfered-bezel studio monitor with anti-glare sheen, dynamic backlight, and direct UV-mapped mouse control (`Mouse` / `Orbit`)
 - **Live Hot-Swap, Parallel Store & Modem**:
   - QMP hot-swap while running (CD eject, Net ON/OFF, live RAM balloon, USB hot-plug, modem reset)

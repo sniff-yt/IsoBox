@@ -9,7 +9,7 @@
 [![QEMU](https://img.shields.io/badge/QEMU-9.1.2--r1%20Multi--Arch-FF6600)](app/src/main/assets/alpine/qemu-overlay.tgz)
 [![Audio](https://img.shields.io/badge/Audio-48%20kHz%20Low--Latency%20PCM-0EA5E9)](app/src/main/java/com/isobox/vm/engine/WavAudioPlayer.kt)
 [![3D Workbench](https://img.shields.io/badge/3D%20Studio-Three.js%20%2B%2014%20Blender%20GLBs-6750A4)](tools/blender/generate_workshop_models.py)
-[![APK Size](https://img.shields.io/badge/APK-86.90%20MB%20Offline--Ready-2563EB)](#specifications)
+[![APK Size](https://img.shields.io/badge/APK-87.36%20MB%20Offline--Ready-2563EB)](#specifications)
 [![Tests](https://img.shields.io/badge/Tests-40%2F40%20Passing-16A34A)](#testing)
 [![License](https://img.shields.io/badge/License-MIT-black)](LICENSE)
 
@@ -19,16 +19,19 @@
 
 ---
 
-IsoBox bundles **QEMU 9.1.2-r1 (`x86_64`, `ppc`, `aarch64`, `arm`)**, **VirtIO host display modules & ROMs**, **EDK2/OVMF UEFI firmware**, **Alpine Linux 3.21.3 (`aarch64`)**, and **PRoot** inside a single **86.90 MB** Android APK. It pairs a tuned, non-root Android virtualization engine with a light-mode **Material 3 Expressive** interface and an interactive **Blender 4.0 + Three.js 3D PC Workbench**.
+IsoBox bundles **QEMU 9.1.2-r1 (`x86_64`, `ppc`, `aarch64`, `arm`)**, **VirtIO host display modules & ROMs**, **EDK2/OVMF UEFI firmware**, **Alpine Linux 3.21.3 (`aarch64`)**, and **PRoot** inside a single **87.36 MB** Android APK. It pairs a tuned, non-root Android virtualization engine with a light-mode **Material 3 Expressive** interface and an interactive **Blender 4.0 + Three.js 3D PC Workbench**.
 
 ## Screenshots — Material 3 Expressive 3D PC Workbench
 
 <p align="center">
   <img src="docs/workbench-desk.png" alt="IsoBox Material 3 Expressive 3D Workbench Desk View" width="49%" />
-  <img src="docs/workbench-build.png" alt="IsoBox Interactive 9-Part PC Builder" width="49%" />
+  <img src="docs/workbench-build.png" alt="IsoBox Detailed PC Interior & Combed Cables" width="49%" />
 </p>
 <p align="center">
+  <img src="docs/workbench-socket.png" alt="AM5/LGA CPU Socket, 12-Phase VRM & Latched DIMM Slots" width="49%" />
   <img src="docs/workbench-monitor.png" alt="Recessed Chamfered-Bezel Studio Monitor" width="49%" />
+</p>
+<p align="center">
   <img src="docs/workbench-mobile.png" alt="IsoBox Workbench Portrait Mobile Layout" width="215" />
 </p>
 
@@ -38,7 +41,7 @@ We studied the open-source implementations of **Limbo PC Emulator** (`limboemu/l
 
 | Capability | Classic Limbo | Vectras VM | **IsoBox** |
 |---|---|---|---|
-| **Bundled Multi-Arch QEMU** | Separate APK per arch | Requires online bootstrap | **`x86_64`, `ppc`, `aarch64`, `arm` + `qemu-img` offline inside 86.90 MB APK** |
+| **Bundled Multi-Arch QEMU** | Separate APK per arch | Requires online bootstrap | **`x86_64`, `ppc`, `aarch64`, `arm` + `qemu-img` offline inside 87.36 MB APK** |
 | **Audio Pipeline** | Legacy `-soundhw` / SDL | `-audiodev wav` 48 kHz + `AudioTrack` (`4× minBuf`) | **`48 kHz` fixed-settings PCM (`out.fixed-settings=on`), `4×` ring buffer, `THREAD_PRIORITY_URGENT_AUDIO`, `LOW_LATENCY`, drift catch-up, live volume & 5-band Clarity EQ** |
 | **Legacy Audio Cards** | Basic | `hda-duplex`, `ac97`, `es1370`, `sb16`, `cs4231a`, `adlib` | **Full set incl. `cs4231a` (auto-upgraded to `intel-hda` on ARM/PPC)** |
 | **TCG & Memory Stability** | Single-thread / legacy `-tb-size` | MTTCG on 64-bit | **`-accel tcg,thread=multi,tb-size=…` (scales to `1024 MB`), `-overcommit mem-lock=off`, `detect-zeroes=on`, `aio=threads`, `cache=writeback`** |
@@ -60,8 +63,13 @@ We studied the open-source implementations of **Limbo PC Emulator** (`limboemu/l
 
 ### Material 3 Expressive 3D PC Workbench
 - Airy light-mode **Material 3 Expressive** pastel cyclorama with sculptural backdrop forms, bleached-oak desktop, slate-plum wool-felt desk pad, floating pill dock, and responsive mobile header (verified zero clipping on `390×844` portrait).
-- **14 sculpted Blender 4.0 `.glb` models** (`cpu_chip`, `cooler_tower`, `ram_ddr5`, `nvme_ssd`, `sata_ssd`, `mb_heatsink` with VRM armor + CMOS battery, `gpu_rtx`, `case_fan`, `psu`, `monitor_shell`, `keyboard`, `mouse`, `router_wifi6e`, `screwdriver`).
-- **Interactive 9-Part PC Assembly**: physically remove or snap back **CPU**, **Tower Cooler**, **DDR5 RAM**, **NVMe SSD**, **2.5" SATA SSD**, **GPU**, **Chassis Fans (×2)**, **Modular PSU**, and **Braided Power Cables** with smooth slide-in animations, **Assembly Progress %**, **CPU Temp**, and **Fan RPM** readouts.
+- **14 high-detail Blender 4.0 `.glb` models**:
+  - **Motherboard (`mb_heatsink.glb`)**: finned rear I/O shroud (`USB-A`/`USB-C`/SMA Wi-Fi/color-coded audio jacks), top VRM fin block, 12-phase ferrite chokes & solid caps, steel LGA/AM5 socket ILM + lever, 4× latched DDR5 DIMM slots, armored PCIe x16 slot, brushed chipset heatsink, CMOS holder, and 24-pin / 8+8-pin EPS / 4× right-angle SATA / gold `F_PANEL` headers.
+  - **CPU (`cpu_chip.glb`)**: AM5/LGA scalloped 8-wing brushed-nickel IHS with SMD decoupling caps & gold corner arrow.
+  - **GPU (`gpu_rtx.glb`)**: titanium unibody frame + X-brace, 38-fin split vapor-chamber stack, 4× copper heatpipes, vented flow-through backplate w/ 8 hex screws, recessed 12VHPWR 16-pin socket w/ gold pins, vented dual-slot rear bracket (`3× DP` + `HDMI`), and twin 11-blade swept axial fans.
+  - **Cooling, Memory, Storage & PSU**: 24-fin dual-bank tower cooler (`12` protruding heatpipe caps + copper coldplate), grooved anodized DDR5 DIMMs, ribbed M.2 NVMe heatsink w/ screw, chamfered bolted 2.5" SATA SSD, modular PSU w/ 8 sockets & IEC inlet, and 11-blade fans.
+- **Upgraded PC Case & Combed Multi-Strand Cables**: top magnetic dust-filter mesh, 7× rear PCIe slot covers, PSU shroud ventilation slots, 4× rubber pass-through grommets, top front I/O (`USB-C`, `2× USB-A`, `2× 3.5mm audio`, tactile Power/Reset), 5 chassis fans (3× front intake behind oak slats + rear + top), and individually sleeved **24-pin ATX**, **8-pin EPS**, **12VHPWR GPU**, and **SATA data** bundles with tangent-aligned cable combs and molded plugs.
+- **Interactive 9-Part PC Assembly**: physically remove or snap back **CPU**, **Tower Cooler**, **DDR5 RAM**, **NVMe SSD**, **2.5" SATA SSD**, **GPU**, **Chassis Fans (×5)**, **Modular PSU**, and **Braided Power Cables** with smooth slide-in animations, **Assembly Progress %**, **CPU Temp**, and **Fan RPM** readouts.
 - **Live POST Diagnostics**: press the physical Power button on top of the PC case with a required part missing to trigger real POST errors (`00 No CPU`, `53 No RAM`, `Thermal Alert`, `No Power`) and BIOS beep codes.
 - **Recessed Studio Monitor & Direct UV Mouse**: 4-sided chamfered bezel cavity, anti-glare cover glass sheen, chin status LED, dynamic backlight spilling onto the felt mat, and live UV-mapped mouse tracking/clicking/double-clicking/right-clicking straight onto QEMU.
 
@@ -110,8 +118,8 @@ flowchart LR
 |---|---|
 | **Package ID** | `com.isobox.vm` |
 | **Version** | `1.0.0` (`versionCode = 1`) |
-| **APK Size** | **86.90 MB** (`91,117,994` bytes, uncompressed `.tgz` / `.glb` assets) |
-| **APK SHA-256** | `d93272b33884692938a80fdb4d8009dee07eea8c0a05b407699044bd94b1ec33` |
+| **APK Size** | **87.36 MB** (`91,602,938` bytes, uncompressed `.tgz` / `.glb` assets) |
+| **APK SHA-256** | `b3b562294de16e6195073f094c5bca87cebd3bfb0c73285ae913ff951e66c249` |
 | **Android Support** | Android 8.0+ (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 36`) |
 | **Host ABI** | `arm64-v8a` (bundled PRoot + Alpine Linux 3.21.3 `aarch64`) |
 | **Bundled QEMU** | `9.1.2-r1` (`x86_64`, `ppc`, `aarch64`, `arm`, `qemu-img`) |

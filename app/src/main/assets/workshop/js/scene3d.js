@@ -292,10 +292,73 @@
         this.pcGroup.add(slat);
       }
 
-      // PHYSICAL FRONT I/O PANEL ON TOP EDGE OF CASE
-      const ioTrim = this.makeRBox(1.18, 0.026, 0.36, 0x3b364a, 0.45, 0.42, 0.012);
-      ioTrim.position.set(0.28, bY + 3.49, 1.24);
+      // Top magnetic perforated dust-filter mesh panel
+      const topMesh = new THREE.Mesh(
+        RoundedBox(1.16, 0.016, 1.96, 1, 0.008),
+        new THREE.MeshStandardMaterial({ color: 0x16141d, metalness: 0.45, roughness: 0.65, envMapIntensity: 0.12 }),
+      );
+      topMesh.position.set(-0.08, bY + 3.492, -0.35);
+      this.pcGroup.add(topMesh);
+      for (let i = 0; i < 12; i++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.018, 0.022), innerMat);
+        bar.position.set(-0.08, bY + 3.495, -1.20 + i * 0.155);
+        this.pcGroup.add(bar);
+      }
+
+      // Rear ventilated PCIe expansion slot covers (7x horizontal brushed metal brackets)
+      const slotMat = new THREE.MeshStandardMaterial({ color: 0x3a3548, metalness: 0.72, roughness: 0.36 });
+      for (let s = 0; s < 7; s++) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.03), slotMat);
+        slot.position.set(0.06, bY + 0.96 + s * 0.125, -1.50);
+        this.pcGroup.add(slot);
+      }
+
+      // PSU shroud top ventilation slots (8 clean machined cutouts)
+      for (let v = 0; v < 8; v++) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.018, 0.78), innerMat);
+        slot.position.set(-0.22 + v * 0.10, bY + 0.782, -0.58);
+        this.pcGroup.add(slot);
+      }
+
+      // Rubber-grommeted cable management pass-through cutouts on motherboard tray
+      const grommetMat = new THREE.MeshStandardMaterial({ color: 0x100f15, roughness: 0.88, metalness: 0.04 });
+      [
+        [-0.43, bY + 2.12, 0.86, 0.04, 0.56, 0.22], // main 24-pin grommet
+        [-0.43, bY + 1.32, 0.86, 0.04, 0.42, 0.20], // lower SATA / front-panel grommet
+        [-0.43, bY + 2.98, -0.35, 0.04, 0.20, 0.44], // top EPS 8-pin grommet
+        [0.08, bY + 0.782, 0.16, 0.36, 0.04, 0.20], // PSU shroud GPU power grommet
+      ].forEach(([gx, gy, gz, gw, gh, gd]) => {
+        const grom = this.makeRBox(gw, gh, gd, 0x100f15, 0.04, 0.88, 0.025, grommetMat);
+        grom.position.set(gx, gy, gz);
+        this.pcGroup.add(grom);
+      });
+
+      // PHYSICAL FRONT I/O PANEL ON TOP EDGE OF CASE (Power, Reset, USB-C, 2x USB-A SS, 2x 3.5mm Audio, Drive LED)
+      const ioTrim = this.makeRBox(1.42, 0.026, 0.38, 0x3b364a, 0.48, 0.40, 0.014);
+      ioTrim.position.set(0.18, bY + 3.49, 1.24);
       this.pcGroup.add(ioTrim);
+
+      const portShellMat = new THREE.MeshStandardMaterial({ color: 0x0d0c12, roughness: 0.65 });
+      const usbBlueMat = new THREE.MeshStandardMaterial({ color: 0x2574d8, roughness: 0.45 });
+      // USB-C oval
+      const usbc = this.makeRBox(0.11, 0.022, 0.042, 0x0d0c12, 0.2, 0.6, 0.01, portShellMat);
+      usbc.position.set(-0.08, bY + 3.505, 1.24);
+      // 2x USB-A with blue inner tongue
+      [-0.26, -0.42].forEach((ux) => {
+        const ua = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.022, 0.056), portShellMat);
+        ua.position.set(ux, bY + 3.505, 1.24);
+        const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.014, 0.018), usbBlueMat);
+        tongue.position.set(ux, bY + 3.510, 1.24);
+        this.pcGroup.add(ua, tongue);
+      });
+      // 3.5mm headphone & mic jacks
+      [0.06, 0.14].forEach((ax) => {
+        const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.024, 14), alumMat);
+        jack.position.set(ax, bY + 3.505, 1.24);
+        const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.026, 12), portShellMat);
+        hole.position.set(ax, bY + 3.506, 1.24);
+        this.pcGroup.add(jack, hole);
+      });
 
       // Recessed physical POWER button with M3 primary accent ring
       const pwrRing = new THREE.Mesh(
@@ -303,7 +366,7 @@
         new THREE.MeshBasicMaterial({ color: 0x8a72cc }),
       );
       pwrRing.rotation.x = Math.PI / 2;
-      pwrRing.position.set(0.56, bY + 3.507, 1.24);
+      pwrRing.position.set(0.60, bY + 3.507, 1.24);
       this.pwrRingMat = pwrRing.material;
       this.pcGroup.add(pwrRing);
 
@@ -312,13 +375,13 @@
         new THREE.CylinderGeometry(0.088, 0.088, 0.056, 24),
         new THREE.MeshStandardMaterial({ color: 0xd8d3e6, metalness: 0.85, roughness: 0.20 }),
       );
-      this.powerBtnMesh.position.set(0.56, this.powerBtnRestY, 1.24);
+      this.powerBtnMesh.position.set(0.60, this.powerBtnRestY, 1.24);
       this.pcGroup.add(this.powerBtnMesh);
       const pwrHit = new THREE.Mesh(
         new THREE.CylinderGeometry(0.24, 0.24, 0.22, 16),
         new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
       );
-      pwrHit.position.set(0.56, bY + 3.54, 1.24);
+      pwrHit.position.set(0.60, bY + 3.54, 1.24);
       this.pcGroup.add(pwrHit);
       this.tagInteractive(this.powerBtnMesh, 'action', 'power', 'Power Button');
       this.tagInteractive(pwrHit, 'action', 'power', 'Power Button');
@@ -329,13 +392,13 @@
         new THREE.CylinderGeometry(0.044, 0.044, 0.045, 18),
         new THREE.MeshStandardMaterial({ color: 0xb7b1c8, metalness: 0.82, roughness: 0.24 }),
       );
-      this.resetBtnMesh.position.set(0.26, this.resetBtnRestY, 1.24);
+      this.resetBtnMesh.position.set(0.32, this.resetBtnRestY, 1.24);
       this.pcGroup.add(this.resetBtnMesh);
       const rstHit = new THREE.Mesh(
         new THREE.CylinderGeometry(0.14, 0.14, 0.20, 12),
         new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
       );
-      rstHit.position.set(0.26, bY + 3.53, 1.24);
+      rstHit.position.set(0.32, bY + 3.53, 1.24);
       this.pcGroup.add(rstHit);
       this.tagInteractive(this.resetBtnMesh, 'action', 'reset', 'Reset Button');
       this.tagInteractive(rstHit, 'action', 'reset', 'Reset Button');
@@ -569,9 +632,57 @@
       const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
       const m = new THREE.Mesh(
         new THREE.TubeGeometry(curve, 18, radius, 8, false),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.06, envMapIntensity: 0.12 }),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.76, metalness: 0.06, envMapIntensity: 0.12 }),
       );
       group.add(m);
+    }
+
+    drawCableBundle(group, basePts, strands, spreadVec, radius, colors, combTs = [0.32, 0.68], plugStart = null, plugEnd = null) {
+      const combMat = new THREE.MeshStandardMaterial({ color: 0x3b354b, metalness: 0.72, roughness: 0.30 });
+      const plugMat = new THREE.MeshStandardMaterial({ color: 0x16141d, roughness: 0.56, metalness: 0.18 });
+      const centerCurve = new THREE.CatmullRomCurve3(basePts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+      const spreadDir = new THREE.Vector3(spreadVec[0], spreadVec[1], spreadVec[2]);
+      const halfSpan = spreadDir.length();
+      const spreadUnit = halfSpan > 1e-5 ? spreadDir.clone().normalize() : new THREE.Vector3(0, 1, 0);
+
+      for (let i = 0; i < strands; i++) {
+        const t = strands === 1 ? 0 : (i / (strands - 1) - 0.5) * 2;
+        const shifted = basePts.map((p) => [
+          p[0] + spreadVec[0] * t,
+          p[1] + spreadVec[1] * t,
+          p[2] + spreadVec[2] * t,
+        ]);
+        const c = colors[i % colors.length];
+        this.drawCable(group, shifted, radius, c);
+      }
+      // Orthonormal tangent-aligned cable combs hugging the parallel strands at any bend angle
+      const combWidth = halfSpan * 2.0 + radius * 3.0;
+      const combHeight = radius * 2.85;
+      const combDepth = radius * 2.1;
+      combTs.forEach((u) => {
+        const pos = centerCurve.getPoint(u);
+        const tan = centerCurve.getTangent(u).normalize();
+        const side = spreadUnit.clone().addScaledVector(tan, -spreadUnit.dot(tan));
+        if (side.lengthSq() < 1e-5) side.set(0, 1, 0);
+        side.normalize();
+        const norm = new THREE.Vector3().crossVectors(side, tan).normalize();
+        const basis = new THREE.Matrix4().makeBasis(side, norm, tan);
+        const comb = new THREE.Mesh(RoundedBox(combWidth, combHeight, combDepth, 1, 0.006), combMat);
+        comb.position.copy(pos);
+        comb.quaternion.setFromRotationMatrix(basis);
+        group.add(comb);
+      });
+      if (plugStart) {
+        const p = new THREE.Mesh(RoundedBox(plugStart[0], plugStart[1], plugStart[2], 1, 0.01), plugMat);
+        p.position.set(basePts[0][0], basePts[0][1], basePts[0][2]);
+        group.add(p);
+      }
+      if (plugEnd) {
+        const last = basePts[basePts.length - 1];
+        const p = new THREE.Mesh(RoundedBox(plugEnd[0], plugEnd[1], plugEnd[2], 1, 0.01), plugMat);
+        p.position.set(last[0], last[1], last[2]);
+        group.add(p);
+      }
     }
 
     drawScreenVignette(g, w, h) {
@@ -688,8 +799,6 @@
       this.groups.mb.add(mb);
       if (this.glb.mb_hs) {
         const hs = this.glb.mb_hs.clone();
-        // Flip Z so IO shroud sits at the rear (-Z) and chipset block sits at front-bottom (+Z)
-        hs.scale.z = -1;
         hs.position.set(-0.38, bY + 1.88, -0.06);
         this.groups.mb.add(hs);
       }
@@ -697,7 +806,7 @@
       // Sculpted CPU chip seated inside socket (clearly visible when cooler is removed!)
       if (parts.cpu !== false && this.glb.cpu) {
         const cpu = this.glb.cpu.clone();
-        cpu.position.set(-0.38, bY + 2.34, -0.22);
+        cpu.position.set(-0.365, bY + 2.34, -0.22);
         this.groups.cpu.add(cpu);
       }
 
@@ -725,11 +834,12 @@
         this.groups.nvme.add(nv);
       }
 
-      // 2.5" SATA SSD seated flush on PSU shroud deck
+      // 2.5" SATA SSD seated flush on PSU shroud deck (gold SATA pins facing motherboard at -X!)
       if (parts.sata !== false && this.glb.sata) {
         const ss = this.glb.sata.clone();
-        ss.rotation.z = Math.PI / 2;
-        ss.position.set(0.24, bY + 0.785, 0.62);
+        ss.rotation.order = 'YXZ';
+        ss.rotation.set(0, -Math.PI / 2, Math.PI / 2);
+        ss.position.set(0.32, bY + 0.785, 0.68);
         this.groups.sata.add(ss);
       }
 
@@ -747,7 +857,7 @@
         this.groups.gpu.add(gpu);
       }
 
-      // Rear & top exhaust 120mm chassis fans (case_fan.glb is flat horizontal in XZ plane, thickness on Y)
+      // Chassis fans: rear exhaust + top exhaust + 3x front intake (behind oak slats!)
       if (parts.fans !== false && this.glb.fan) {
         const rearFan = this.glb.fan.clone();
         rearFan.rotation.x = Math.PI / 2;
@@ -758,6 +868,13 @@
         topFan.position.set(-0.04, bY + 3.33, -0.35);
         topFan.traverse((o) => { if (o.name && o.name.startsWith('FanRotor_')) { o.userData.spinAxis = 'y'; this.spinFans.push(o); } });
         this.groups.fans.add(rearFan, topFan);
+        [1.40, 2.30, 3.05].forEach((fy) => {
+          const ff = this.glb.fan.clone();
+          ff.rotation.x = Math.PI / 2;
+          ff.position.set(0.02, bY + fy, 1.42);
+          ff.traverse((o) => { if (o.name && o.name.startsWith('FanRotor_')) { o.userData.spinAxis = 'y'; this.spinFans.push(o); } });
+          this.groups.fans.add(ff);
+        });
       }
 
       // Minimal modular PSU
@@ -767,11 +884,50 @@
         this.groups.psu.add(p);
       }
 
-      // Clean matte braided cables with subtle M3 lavender-slate sleeve tint
+      // Individually sleeved multi-conductor combed cable bundles + molded plugs + SATA data ribbon
       if (parts.cables !== false) {
-        this.drawCable(this.groups.cables, [[-0.28, bY + 2.02, 0.72], [-0.14, bY + 1.85, 0.90], [-0.18, bY + 1.12, 0.92], [-0.22, bY + 0.76, 0.78]], 0.042, 0x3b354d);
-        this.drawCable(this.groups.cables, [[-0.36, bY + 2.86, -0.58], [-0.40, bY + 2.98, -0.98], [-0.42, bY + 2.15, -1.16], [-0.42, bY + 0.76, -1.12]], 0.030, 0x3b354d);
-        this.drawCable(this.groups.cables, [[0.20, bY + 1.48, -0.02], [0.34, bY + 1.24, 0.14], [0.24, bY + 0.92, 0.18], [0.14, bY + 0.76, 0.12]], 0.034, 0x57487e);
+        // 24-pin ATX motherboard power (6 parallel sleeved strands curving cleanly into tray grommet)
+        this.drawCableBundle(
+          this.groups.cables,
+          [[-0.33, bY + 2.10, 0.70], [-0.18, bY + 2.10, 0.76], [-0.21, bY + 2.10, 0.84], [-0.42, bY + 2.10, 0.86]],
+          6, [0, 0.16, 0], 0.0135,
+          [0x262333, 0x4b426b, 0x262333, 0x7b6ca8, 0x262333, 0x4b426b],
+          [0.44],
+          [0.068, 0.44, 0.085],
+          null,
+        );
+        // 8-pin EPS CPU power (4 strands curving cleanly into top-rear tray grommet)
+        this.drawCableBundle(
+          this.groups.cables,
+          [[-0.34, bY + 2.76, -0.48], [-0.28, bY + 2.94, -0.47], [-0.36, bY + 3.00, -0.42], [-0.43, bY + 2.98, -0.35]],
+          4, [0, 0, 0.06], 0.014,
+          [0x262333, 0x4b426b, 0x262333, 0x4b426b],
+          [0.48],
+          [0.062, 0.062, 0.19],
+          null,
+        );
+        // 12VHPWR 16-pin GPU power (4 parallel strands + 2 tangent-aligned combs diving into PSU shroud grommet)
+        this.drawCableBundle(
+          this.groups.cables,
+          [[0.40, bY + 1.48, 0.00], [0.46, bY + 1.24, 0.11], [0.28, bY + 0.96, 0.16], [0.08, bY + 0.78, 0.16]],
+          4, [0, 0, 0.062], 0.0145,
+          [0x262333, 0x6750a4, 0x262333, 0x8b76c6],
+          [0.34, 0.66],
+          [0.068, 0.072, 0.17],
+          null,
+        );
+        // Flat SATA data cable connecting motherboard SATA header -> 2.5" SATA SSD gold connector
+        this.drawCable(
+          this.groups.cables,
+          [[-0.32, bY + 1.38, 0.70], [-0.24, bY + 1.08, 0.73], [-0.14, bY + 0.84, 0.70], [-0.01, bY + 0.80, 0.68]],
+          0.019, 0x1e1b28,
+        );
+        const sataPlug = new THREE.Mesh(
+          RoundedBox(0.065, 0.042, 0.11, 1, 0.008),
+          new THREE.MeshStandardMaterial({ color: 0x16141d, roughness: 0.56, metalness: 0.15 }),
+        );
+        sataPlug.position.set(-0.02, bY + 0.80, 0.68);
+        this.groups.cables.add(sataPlug);
       }
 
       // Status LEDs & lights
