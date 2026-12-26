@@ -42,7 +42,8 @@
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.renderer.toneMapping = this.safeMode ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = this.safeMode ? 1.0 : 0.88;
+      this.renderer.toneMappingExposure = this.safeMode ? 1.0 : 0.98;
+      this.maxAniso = Math.min(4, (this.renderer.capabilities.getMaxAnisotropy && this.renderer.capabilities.getMaxAnisotropy()) || 4);
 
       if (!this.safeMode && THREE.RoomEnvironment && THREE.PMREMGenerator) {
         try {
@@ -78,6 +79,9 @@
       this.monitorTexture = new THREE.CanvasTexture(this.monitorCanvas);
       this.monitorTexture.encoding = THREE.sRGBEncoding;
 
+      this.texLoader = new THREE.TextureLoader();
+      this.pbrTex = this.loadRealPbrTextures();
+
       this.groups = {};
       this.initLights();
       this.initM3StudioRoom();
@@ -89,6 +93,71 @@
       this.sync(this.stateRef());
       this.loadBlenderModels();
       this.animate();
+    }
+
+    loadRealPbrTextures() {
+      const loadTex = (url, opts = {}) => {
+        const t = this.texLoader.load(url);
+        t.encoding = opts.linear ? THREE.LinearEncoding : THREE.sRGBEncoding;
+        t.anisotropy = this.maxAniso;
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        if (opts.repeat) t.repeat.set(opts.repeat[0], opts.repeat[1]);
+        if (opts.rotation) {
+          t.center.set(0.5, 0.5);
+          t.rotation = opts.rotation;
+        }
+        return t;
+      };
+      const loadBump = (url, repeat, rotation = 0) => {
+        const t = loadTex(url, { linear: true, repeat, rotation });
+        return t;
+      };
+      return {
+        walnutDesk: loadTex('textures/walnut.jpg', { repeat: [1.6, 2.5], rotation: Math.PI / 2 }),
+        walnutDeskBump: loadBump('textures/walnut.jpg', [1.6, 2.5], Math.PI / 2),
+        walnutSlat: loadTex('textures/walnut.jpg', { repeat: [0.35, 1.8] }),
+        walnutSlatBump: loadBump('textures/walnut.jpg', [0.35, 1.8]),
+        woolFelt: loadTex('textures/wool_felt.jpg', { repeat: [4.0, 1.85] }),
+        woolFeltBump: loadBump('textures/wool_felt.jpg', [4.0, 1.85]),
+        gunmetal: loadTex('textures/brushed_gunmetal.jpg', { repeat: [2.2, 2.2] }),
+        gunmetalBump: loadBump('textures/brushed_gunmetal.jpg', [2.2, 2.2]),
+        mbPcb: loadTex('textures/mb_pcb.jpg'),
+        mbBump: loadBump('textures/mb_bump.jpg'),
+      };
+    }
+
+    createContactShadow(w, d, opacity = 0.52) {
+      if (!this._shadowTexCache) this._shadowTexCache = new Map();
+      const key = `${opacity.toFixed(2)}`;
+      let tex = this._shadowTexCache.get(key);
+      if (!tex) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const g = c.getContext('2d');
+        const grad = g.createRadialGradient(128, 128, 18, 128, 128, 122);
+        grad.addColorStop(0.0, `rgba(12, 10, 18, ${opacity})`);
+        grad.addColorStop(0.48, `rgba(12, 10, 18, ${(opacity * 0.58).toFixed(3)})`);
+        grad.addColorStop(0.80, `rgba(12, 10, 18, ${(opacity * 0.16).toFixed(3)})`);
+        grad.addColorStop(1.0, 'rgba(12, 10, 18, 0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 256, 256);
+        tex = new THREE.CanvasTexture(c);
+        this._shadowTexCache.set(key, tex);
+      }
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, d),
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        }),
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      return mesh;
     }
 
     createM3ExpressiveBackdrop() {
@@ -138,37 +207,39 @@
     }
 
     initLights() {
-      // Bright airy daylight photography rig tuned for M3 Expressive pastel studio
-      const hemi = new THREE.HemisphereLight(0xfcf9ff, 0xc8bfd8, this.safeMode ? 1.05 : 0.78);
+      // Balanced 3-point industrial studio lighting: deep rich blacks + crisp specular rim highlights
+      const hemi = new THREE.HemisphereLight(0xf6f3ff, 0x3b3548, this.safeMode ? 0.85 : 0.36);
       this.scene.add(hemi);
 
-      const key = new THREE.DirectionalLight(0xfff8f0, this.safeMode ? 1.15 : 1.25);
-      key.position.set(5.2, 9.8, 6.5);
+      const key = new THREE.DirectionalLight(0xfff4e6, this.safeMode ? 1.25 : 1.65);
+      key.position.set(5.2, 9.6, 6.4);
       key.castShadow = !this.safeMode;
       key.shadow.mapSize.set(1024, 1024);
-      key.shadow.bias = -0.0005;
-      key.shadow.camera.left = -8.0;
-      key.shadow.camera.right = 8.0;
-      key.shadow.camera.top = 7.0;
-      key.shadow.camera.bottom = -4.0;
+      key.shadow.radius = 2.4;
+      key.shadow.bias = -0.0004;
+      key.shadow.normalBias = 0.024;
+      key.shadow.camera.left = -5.6;
+      key.shadow.camera.right = 5.6;
+      key.shadow.camera.top = 5.2;
+      key.shadow.camera.bottom = -2.4;
       key.shadow.camera.near = 1;
       key.shadow.camera.far = 24;
       this.scene.add(key);
 
-      const fill = new THREE.DirectionalLight(0xd9d2ff, this.safeMode ? 0.45 : 0.40);
-      fill.position.set(-6.5, 4.2, 4.8);
+      const fill = new THREE.DirectionalLight(0xd9d2ff, this.safeMode ? 0.36 : 0.28);
+      fill.position.set(-6.4, 4.0, 4.6);
       this.scene.add(fill);
 
-      const rim = new THREE.DirectionalLight(0xffdfee, 0.38);
-      rim.position.set(-3.0, 5.8, -5.5);
+      const rim = new THREE.DirectionalLight(0xffe6f2, 0.58);
+      rim.position.set(-3.8, 5.4, -5.8);
       this.scene.add(rim);
 
-      // Gentle interior case illumination (warm-lavender tint when powered ON)
-      this.caseLight = new THREE.PointLight(0xeae2ff, 0, 5.2);
-      this.caseLight.position.set(-1.35, 2.15, 0.35);
+      // Gentle interior inspection bounce (subtle when open, glowing lavender when powered ON)
+      this.caseLight = new THREE.PointLight(0xeae2ff, 0, 5.0);
+      this.caseLight.position.set(-1.15, 2.25, 0.30);
       this.scene.add(this.caseLight);
 
-      // Subtle screen backlight glow spilling across felt desk mat & keyboard
+      // Subtle screen backlight glow spilling across wool-felt mat & keyboard
       this.screenLight = new THREE.PointLight(0xcfe0ff, 0, 4.8);
       this.screenLight.position.set(1.55, 1.72, 0.15);
       this.scene.add(this.screenLight);
@@ -194,51 +265,59 @@
     }
 
     initM3StudioRoom() {
-      // Bleached architectural ash/oak solid wood desktop (warm light contrast against M3 lavender wall)
-      const wood = window.WORKSHOP_TEXTURES ? window.WORKSHOP_TEXTURES.getWoodDesk() : null;
+      // Real oiled American walnut solid-wood desktop (horizontal grain)
       const deskMat = new THREE.MeshStandardMaterial({
-        map: wood ? wood.map : null,
-        bumpMap: wood ? wood.bumpMap : null,
+        map: this.pbrTex.walnutDesk,
+        bumpMap: this.pbrTex.walnutDeskBump,
         bumpScale: 0.015,
-        color: wood ? 0xdecbb8 : 0xd0bca8,
-        roughness: 0.68,
+        color: 0xe6d9cb,
+        roughness: 0.62,
         metalness: 0.02,
-        envMapIntensity: 0.16,
+        envMapIntensity: 0.12,
       });
       const desk = new THREE.Mesh(RoundedBox(14.8, 0.28, 6.8, 2, 0.045), deskMat);
       desk.position.set(0.35, -0.14, 0.2);
       desk.receiveShadow = !this.safeMode;
       this.scene.add(desk);
 
-      // Soft matte deep slate-plum wool-felt desk pad (anchors keyboard, mouse, monitor & PC cleanly)
-      const mat = this.makeRBox(8.7, 0.028, 3.95, 0x262333, 0.0, 0.94, 0.014, { envMapIntensity: 0.05 });
+      // Rich charcoal-plum wool-felt desk pad (real tactile woven felt texture!)
+      const feltMat = new THREE.MeshStandardMaterial({
+        map: this.pbrTex.woolFelt,
+        bumpMap: this.pbrTex.woolFeltBump,
+        bumpScale: 0.016,
+        color: 0x4b475a,
+        roughness: 0.96,
+        metalness: 0.0,
+        envMapIntensity: 0.03,
+      });
+      const mat = this.makeRBox(8.7, 0.028, 3.95, 0x4b475a, 0.0, 0.96, 0.014, feltMat);
       mat.position.set(0.25, 0.014, 0.35);
       this.scene.add(mat);
 
       // Material 3 Expressive architectural backdrop shapes floating subtly behind the desk
       this.m3Shapes = new THREE.Group();
-      const shapeLav = new THREE.MeshStandardMaterial({ color: 0xd9cef4, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.08 });
-      const shapeBlush = new THREE.MeshStandardMaterial({ color: 0xf4d4e4, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.08 });
-      const shapeBlue = new THREE.MeshStandardMaterial({ color: 0xcfe0f8, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.08 });
-      const shapeWhite = new THREE.MeshStandardMaterial({ color: 0xf8f5fc, roughness: 0.82, metalness: 0.02, envMapIntensity: 0.10 });
+      const shapeLav = new THREE.MeshStandardMaterial({ color: 0xd9cef4, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.05 });
+      const shapeBlush = new THREE.MeshStandardMaterial({ color: 0xf4d4e4, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.05 });
+      const shapeBlue = new THREE.MeshStandardMaterial({ color: 0xcfe0f8, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.05 });
+      const shapeWhite = new THREE.MeshStandardMaterial({ color: 0xf8f5fc, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.06 });
 
-      // Soft M3 Expressive rounded pill arch behind the PC & monitor
-      const arch = new THREE.Mesh(RoundedBox(4.8, 5.2, 0.35, 3, 1.8), shapeLav);
-      arch.position.set(-2.9, 2.5, -4.3);
-      arch.rotation.y = 0.16;
-      const pill = new THREE.Mesh(RoundedBox(5.6, 2.6, 0.30, 3, 1.25), shapeWhite);
-      pill.position.set(1.85, 2.1, -4.6);
-      pill.rotation.z = -0.06;
+      // Soft M3 Expressive rounded pill arch behind the PC & monitor (deep z so Rear camera at z=-5.8 is unobstructed!)
+      const arch = new THREE.Mesh(RoundedBox(6.0, 6.2, 0.35, 3, 2.1), shapeLav);
+      arch.position.set(-3.4, 2.8, -7.8);
+      arch.rotation.y = 0.14;
+      const pill = new THREE.Mesh(RoundedBox(6.8, 3.1, 0.30, 3, 1.45), shapeWhite);
+      pill.position.set(2.3, 2.4, -8.2);
+      pill.rotation.z = -0.05;
       // Soft tertiaryContainer disc (right) & secondaryContainer orb (left-back)
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.24, 40), shapeBlush);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.24, 36), shapeBlush);
       disc.rotation.x = Math.PI / 2;
-      disc.position.set(4.8, 3.6, -4.9);
-      const smallDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.22, 32), shapeBlue);
+      disc.position.set(6.0, 4.3, -8.6);
+      const smallDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.22, 28), shapeBlue);
       smallDisc.rotation.x = Math.PI / 2;
-      smallDisc.position.set(-0.2, 4.3, -4.8);
+      smallDisc.position.set(-0.2, 5.2, -8.5);
       // Soft sculpted curved ribbon base behind the monitor
-      const baseStrip = new THREE.Mesh(RoundedBox(16.0, 0.85, 0.35, 2, 0.38), shapeBlue);
-      baseStrip.position.set(0.5, 0.45, -3.95);
+      const baseStrip = new THREE.Mesh(RoundedBox(19.0, 1.0, 0.35, 2, 0.44), shapeBlue);
+      baseStrip.position.set(0.5, 0.45, -7.5);
 
       this.m3Shapes.add(arch, pill, disc, smallDisc, baseStrip);
       this.scene.add(this.m3Shapes);
@@ -249,43 +328,115 @@
       this.pcGroup.position.set(-2.25, 0.028, -0.35);
       this.scene.add(this.pcGroup);
 
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a2733, metalness: 0.48, roughness: 0.42, envMapIntensity: 0.22 });
-      const innerMat = new THREE.MeshStandardMaterial({ color: 0x1c1a24, metalness: 0.35, roughness: 0.56, envMapIntensity: 0.14 });
-      const woodSlatMat = new THREE.MeshStandardMaterial({ color: 0x8d6748, metalness: 0.02, roughness: 0.72, envMapIntensity: 0.12 });
-      const alumMat = new THREE.MeshStandardMaterial({ color: 0xc2c7d1, metalness: 0.88, roughness: 0.24, envMapIntensity: 0.5 });
+      // Grounded soft ambient occlusion shadow beneath PC chassis & aluminum feet
+      const caseAO = this.createContactShadow(2.65, 3.78, 0.56);
+      caseAO.position.set(0.0, 0.002, 0.0);
+      this.pcGroup.add(caseAO);
 
-      // Machined aluminum feet
+      // Real brushed gunmetal steel chassis finish (deep obsidian charcoal, NOT milky grey!)
+      const frameMat = new THREE.MeshStandardMaterial({
+        map: this.pbrTex.gunmetal,
+        bumpMap: this.pbrTex.gunmetalBump,
+        bumpScale: 0.008,
+        color: 0xa2a2b0,
+        metalness: 0.44,
+        roughness: 0.42,
+        envMapIntensity: 0.24,
+      });
+      const innerMat = new THREE.MeshStandardMaterial({
+        map: this.pbrTex.gunmetal,
+        bumpMap: this.pbrTex.gunmetalBump,
+        bumpScale: 0.006,
+        color: 0x6f6f7c,
+        metalness: 0.30,
+        roughness: 0.54,
+        envMapIntensity: 0.14,
+      });
+      const alumMat = new THREE.MeshStandardMaterial({ color: 0xc2c7d1, metalness: 0.90, roughness: 0.22, envMapIntensity: 0.72 });
+
+      // Machined aluminum feet with individual tight contact shadows
       [[-0.78, -1.25], [0.78, -1.25], [-0.78, 1.25], [0.78, 1.25]].forEach(([fx, fz]) => {
-        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.12, 20), alumMat);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.12, 24), alumMat);
         foot.position.set(fx, 0.06, fz);
-        this.pcGroup.add(foot);
+        foot.castShadow = !this.safeMode;
+        const fAO = this.createContactShadow(0.46, 0.46, 0.62);
+        fAO.position.set(fx, 0.003, fz);
+        this.pcGroup.add(foot, fAO);
       });
 
       const bY = 0.12;
       this.baseY = bY;
 
       // Chassis shell (open right/+X side facing camera/monitor)
-      const bottom = this.makeRBox(2.0, 0.08, 3.16, 0x2a2733, 0.5, 0.42, 0.025, frameMat);
+      const bottom = this.makeRBox(2.0, 0.08, 3.16, 0x2a2733, 0.44, 0.42, 0.025, frameMat);
       bottom.position.set(0, bY + 0.04, 0);
-      const top = this.makeRBox(2.0, 0.09, 3.16, 0x2a2733, 0.5, 0.42, 0.025, frameMat);
+      const top = this.makeRBox(2.0, 0.09, 3.16, 0x2a2733, 0.44, 0.42, 0.025, frameMat);
       top.position.set(0, bY + 3.44, 0);
-      const rear = this.makeRBox(2.0, 3.44, 0.09, 0x2a2733, 0.5, 0.42, 0.025, frameMat);
-      rear.position.set(0, bY + 1.72, -1.54);
-      const backWall = this.makeRBox(0.08, 3.44, 3.12, 0x1c1a24, 0.35, 0.56, 0.015, innerMat);
+      const backWall = this.makeRBox(0.08, 3.44, 3.12, 0x1c1a24, 0.30, 0.54, 0.015, innerMat);
       backWall.position.set(-0.96, bY + 1.72, 0);
-      const mbTray = this.makeRBox(0.04, 3.16, 2.7, 0x23202d, 0.40, 0.52, 0.01, { envMapIntensity: 0.15 });
+      const mbTray = this.makeRBox(0.04, 3.16, 2.7, 0x23202d, 0.32, 0.54, 0.01, innerMat);
       mbTray.position.set(-0.46, bY + 1.84, -0.08);
-      const psuShroud = this.makeRBox(1.88, 0.72, 3.04, 0x23202d, 0.45, 0.50, 0.02, { envMapIntensity: 0.18 });
+      const psuShroud = this.makeRBox(1.88, 0.72, 3.04, 0x23202d, 0.34, 0.50, 0.02, innerMat);
       psuShroud.position.set(0, bY + 0.42, 0);
-      this.pcGroup.add(bottom, top, rear, backWall, mbTray, psuShroud);
+      this.pcGroup.add(bottom, top, backWall, mbTray, psuShroud);
 
-      // Warm oak vertical slats on front panel (+Z)
-      const frontBacking = this.makeRBox(1.94, 3.38, 0.06, 0x1e1b26, 0.2, 0.8, 0.01);
+      // Rear wall framed with REAL cutouts for Motherboard I/O, Rear Exhaust Fan, GPU DP/HDMI Bracket, & PSU IEC!
+      const rearParts = [
+        // Left & right full-height vertical stiles
+        [-0.73, bY + 1.72, 0.54, 3.44],
+        [0.78, bY + 1.72, 0.44, 3.44],
+        // Top header bar above rear fan & I/O
+        [0.05, bY + 3.16, 1.02, 0.56],
+        // Divider between PSU bay & PCIe bay
+        [0.05, bY + 0.82, 1.02, 0.16],
+        // Divider between GPU bracket & rear fan / I/O
+        [0.05, bY + 1.86, 1.02, 0.14],
+        // Narrow mullion separating MB rear I/O from rear exhaust fan
+        [-0.12, bY + 2.40, 0.08, 0.96],
+      ];
+      rearParts.forEach(([rx, ry, rw, rh]) => {
+        const rp = this.makeRBox(rw, rh, 0.09, 0x2a2733, 0.44, 0.42, 0.016, frameMat);
+        rp.position.set(rx, ry, -1.54);
+        this.pcGroup.add(rp);
+      });
+      // Rear ventilated unused PCIe slot covers below the GPU dual-slot bracket (4 covers)
+      const slotMat = new THREE.MeshStandardMaterial({ color: 0x3b3c46, metalness: 0.78, roughness: 0.32, envMapIntensity: 0.35 });
+      for (let s = 0; s < 4; s++) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.085, 0.028), slotMat);
+        slot.position.set(0.05, bY + 0.96 + s * 0.105, -1.53);
+        this.pcGroup.add(slot);
+      }
+      // Subtle steel mesh guard bars over rear exhaust fan opening
+      const rearFanX = 0.24;
+      for (let g = 0; g < 6; g++) {
+        const gy = bY + 2.04 + g * 0.125;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.014, 0.014), innerMat);
+        bar.position.set(rearFanX, gy, -1.575);
+        this.pcGroup.add(bar);
+      }
+      // Subtle dark brushed rear I/O shield surround framing motherboard USB/LAN/Audio bay
+      const ioShield = this.makeRBox(0.32, 0.96, 0.024, 0x16171d, 0.55, 0.48, 0.006, innerMat);
+      ioShield.position.set(-0.30, bY + 2.40, -1.515);
+      this.pcGroup.add(ioShield);
+
+      // Fractal-North-inspired real oiled American walnut beveled front slats (+Z)
+      const frontBacking = this.makeRBox(1.94, 3.38, 0.06, 0x101014, 0.15, 0.85, 0.01,
+        new THREE.MeshStandardMaterial({ color: 0x0e0e13, roughness: 0.88, metalness: 0.12, envMapIntensity: 0.06 }));
       frontBacking.position.set(0, bY + 1.72, 1.54);
       this.pcGroup.add(frontBacking);
+      const slatTints = [0xe0cbb6, 0xcab096, 0xd8bfa6, 0xc3a68b, 0xdec8b2, 0xcbb095, 0xd9c2aa, 0xc4a88e, 0xdac4ad];
       for (let i = 0; i < 9; i++) {
         const sx = -0.80 + i * 0.20;
-        const slat = new THREE.Mesh(RoundedBox(0.11, 3.22, 0.075, 1, 0.016), woodSlatMat);
+        const sMat = new THREE.MeshStandardMaterial({
+          map: this.pbrTex.walnutSlat,
+          bumpMap: this.pbrTex.walnutSlatBump,
+          bumpScale: 0.014,
+          color: slatTints[i % slatTints.length],
+          metalness: 0.01,
+          roughness: 0.64,
+          envMapIntensity: 0.10,
+        });
+        const slat = new THREE.Mesh(RoundedBox(0.112, 3.22, 0.078, 2, 0.018), sMat);
         slat.position.set(sx, bY + 1.72, 1.60);
         slat.castShadow = !this.safeMode;
         slat.receiveShadow = !this.safeMode;
@@ -295,7 +446,7 @@
       // Top magnetic perforated dust-filter mesh panel
       const topMesh = new THREE.Mesh(
         RoundedBox(1.16, 0.016, 1.96, 1, 0.008),
-        new THREE.MeshStandardMaterial({ color: 0x16141d, metalness: 0.45, roughness: 0.65, envMapIntensity: 0.12 }),
+        new THREE.MeshStandardMaterial({ color: 0x111116, metalness: 0.40, roughness: 0.68, envMapIntensity: 0.10 }),
       );
       topMesh.position.set(-0.08, bY + 3.492, -0.35);
       this.pcGroup.add(topMesh);
@@ -305,45 +456,36 @@
         this.pcGroup.add(bar);
       }
 
-      // Rear ventilated PCIe expansion slot covers (7x horizontal brushed metal brackets)
-      const slotMat = new THREE.MeshStandardMaterial({ color: 0x3a3548, metalness: 0.72, roughness: 0.36 });
-      for (let s = 0; s < 7; s++) {
-        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.03), slotMat);
-        slot.position.set(0.06, bY + 0.96 + s * 0.125, -1.50);
-        this.pcGroup.add(slot);
-      }
-
       // PSU shroud top ventilation slots (8 clean machined cutouts)
+      const darkVentMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0f, roughness: 0.9, metalness: 0.05 });
       for (let v = 0; v < 8; v++) {
-        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.018, 0.78), innerMat);
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.018, 0.78), darkVentMat);
         slot.position.set(-0.22 + v * 0.10, bY + 0.782, -0.58);
         this.pcGroup.add(slot);
       }
 
       // Rubber-grommeted cable management pass-through cutouts on motherboard tray
-      const grommetMat = new THREE.MeshStandardMaterial({ color: 0x100f15, roughness: 0.88, metalness: 0.04 });
+      const grommetMat = new THREE.MeshStandardMaterial({ color: 0x0c0c10, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.04 });
       [
         [-0.43, bY + 2.12, 0.86, 0.04, 0.56, 0.22], // main 24-pin grommet
         [-0.43, bY + 1.32, 0.86, 0.04, 0.42, 0.20], // lower SATA / front-panel grommet
         [-0.43, bY + 2.98, -0.35, 0.04, 0.20, 0.44], // top EPS 8-pin grommet
         [0.08, bY + 0.782, 0.16, 0.36, 0.04, 0.20], // PSU shroud GPU power grommet
       ].forEach(([gx, gy, gz, gw, gh, gd]) => {
-        const grom = this.makeRBox(gw, gh, gd, 0x100f15, 0.04, 0.88, 0.025, grommetMat);
+        const grom = this.makeRBox(gw, gh, gd, 0x0c0c10, 0.02, 0.90, 0.025, grommetMat);
         grom.position.set(gx, gy, gz);
         this.pcGroup.add(grom);
       });
 
-      // PHYSICAL FRONT I/O PANEL ON TOP EDGE OF CASE (Power, Reset, USB-C, 2x USB-A SS, 2x 3.5mm Audio, Drive LED)
-      const ioTrim = this.makeRBox(1.42, 0.026, 0.38, 0x3b364a, 0.48, 0.40, 0.014);
+      // PHYSICAL FRONT I/O PANEL ON TOP EDGE OF CASE (Power, Reset, USB-C, 2x USB-A SS, 2x 3.5mm Audio)
+      const ioTrim = this.makeRBox(1.42, 0.026, 0.38, 0x262630, 0.65, 0.34, 0.014);
       ioTrim.position.set(0.18, bY + 3.49, 1.24);
       this.pcGroup.add(ioTrim);
 
-      const portShellMat = new THREE.MeshStandardMaterial({ color: 0x0d0c12, roughness: 0.65 });
+      const portShellMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0e, roughness: 0.65 });
       const usbBlueMat = new THREE.MeshStandardMaterial({ color: 0x2574d8, roughness: 0.45 });
-      // USB-C oval
-      const usbc = this.makeRBox(0.11, 0.022, 0.042, 0x0d0c12, 0.2, 0.6, 0.01, portShellMat);
+      const usbc = this.makeRBox(0.11, 0.022, 0.042, 0x0a0a0e, 0.2, 0.6, 0.01, portShellMat);
       usbc.position.set(-0.08, bY + 3.505, 1.24);
-      // 2x USB-A with blue inner tongue
       [-0.26, -0.42].forEach((ux) => {
         const ua = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.022, 0.056), portShellMat);
         ua.position.set(ux, bY + 3.505, 1.24);
@@ -351,7 +493,6 @@
         tongue.position.set(ux, bY + 3.510, 1.24);
         this.pcGroup.add(ua, tongue);
       });
-      // 3.5mm headphone & mic jacks
       [0.06, 0.14].forEach((ax) => {
         const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.024, 14), alumMat);
         jack.position.set(ax, bY + 3.505, 1.24);
@@ -373,7 +514,7 @@
       this.powerBtnRestY = bY + 3.522;
       this.powerBtnMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.088, 0.088, 0.056, 24),
-        new THREE.MeshStandardMaterial({ color: 0xd8d3e6, metalness: 0.85, roughness: 0.20 }),
+        new THREE.MeshStandardMaterial({ color: 0xd8d3e6, metalness: 0.88, roughness: 0.18, envMapIntensity: 0.72 }),
       );
       this.powerBtnMesh.position.set(0.60, this.powerBtnRestY, 1.24);
       this.pcGroup.add(this.powerBtnMesh);
@@ -390,7 +531,7 @@
       this.resetBtnRestY = bY + 3.516;
       this.resetBtnMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.044, 0.044, 0.045, 18),
-        new THREE.MeshStandardMaterial({ color: 0xb7b1c8, metalness: 0.82, roughness: 0.24 }),
+        new THREE.MeshStandardMaterial({ color: 0xb7b1c8, metalness: 0.84, roughness: 0.22, envMapIntensity: 0.65 }),
       );
       this.resetBtnMesh.position.set(0.32, this.resetBtnRestY, 1.24);
       this.pcGroup.add(this.resetBtnMesh);
@@ -403,16 +544,17 @@
       this.tagInteractive(this.resetBtnMesh, 'action', 'reset', 'Reset Button');
       this.tagInteractive(rstHit, 'action', 'reset', 'Reset Button');
 
-      // Removable lightly tinted tempered-glass side panel
+      // Removable lightly smoked tempered-glass side panel (low haze so interior blacks stay deep!)
       this.glassGroup = new THREE.Group();
       this.glassPanel = new THREE.Mesh(
-        new THREE.BoxGeometry(0.032, 3.24, 3.04),
+        new THREE.BoxGeometry(0.028, 3.24, 3.04),
         new THREE.MeshStandardMaterial({
-          color: 0xeae5f7,
+          color: 0xd9d6e8,
           transparent: true,
-          opacity: 0.14,
-          roughness: 0.08,
-          metalness: 0.18,
+          opacity: 0.095,
+          roughness: 0.06,
+          metalness: 0.24,
+          envMapIntensity: 0.55,
           depthWrite: false,
         }),
       );
@@ -422,7 +564,7 @@
       trimBot.position.y = -1.60;
       this.glassGroup.add(this.glassPanel, trimTop, trimBot);
       [[-1.44, -1.42], [1.44, -1.42], [-1.44, 1.42], [1.44, 1.42]].forEach(([sy, sz]) => {
-        const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 14), alumMat);
+        const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 16), alumMat);
         sc.rotation.z = Math.PI / 2;
         sc.position.set(0.035, sy, sz);
         this.glassGroup.add(sc);
@@ -445,6 +587,10 @@
       this.monGroup.position.set(1.55, 0.028, -1.10);
       this.scene.add(this.monGroup);
 
+      const monAO = this.createContactShadow(1.62, 1.12, 0.50);
+      monAO.position.set(0, 0.002, 0.14);
+      this.monGroup.add(monAO);
+
       this.monProcShell = new THREE.Group();
       const base = this.makeRBox(1.28, 0.038, 0.80, 0xc3c8d2, 0.88, 0.25, 0.015);
       base.position.set(0, 0.019, 0.14);
@@ -455,24 +601,24 @@
       this.monProcShell.add(base, arm, shell);
       this.monGroup.add(this.monProcShell);
 
-      // Recessed dark anodized bezel frame (deep physical cavity around IPS panel)
-      const bezelMat = new THREE.MeshStandardMaterial({ color: 0x16141d, metalness: 0.25, roughness: 0.40, envMapIntensity: 0.18 });
+      // Recessed dark anodized bezel frame (deep obsidian physical cavity around IPS panel)
+      const bezelMat = new THREE.MeshStandardMaterial({ color: 0x101015, metalness: 0.22, roughness: 0.36, envMapIntensity: 0.18 });
       const recessW = 3.24;
       const recessH = 1.90;
       const rimT = 0.075;
       const rimChin = 0.11;
       const rimD = 0.062;
-      const bezelTop = this.makeRBox(recessW + rimT * 2, rimT, rimD, 0x16141d, 0.25, 0.40, 0.008, bezelMat);
+      const bezelTop = this.makeRBox(recessW + rimT * 2, rimT, rimD, 0x101015, 0.22, 0.36, 0.008, bezelMat);
       bezelTop.position.set(0, 1.78 + recessH / 2 + rimT / 2, 0.062);
-      const bezelBot = this.makeRBox(recessW + rimT * 2, rimChin, rimD, 0x16141d, 0.25, 0.40, 0.008, bezelMat);
+      const bezelBot = this.makeRBox(recessW + rimT * 2, rimChin, rimD, 0x101015, 0.22, 0.36, 0.008, bezelMat);
       bezelBot.position.set(0, 1.78 - recessH / 2 - rimChin / 2, 0.062);
-      const bezelL = this.makeRBox(rimT, recessH, rimD, 0x16141d, 0.25, 0.40, 0.008, bezelMat);
+      const bezelL = this.makeRBox(rimT, recessH, rimD, 0x101015, 0.22, 0.36, 0.008, bezelMat);
       bezelL.position.set(-(recessW / 2 + rimT / 2), 1.78, 0.062);
-      const bezelR = this.makeRBox(rimT, recessH, rimD, 0x16141d, 0.25, 0.40, 0.008, bezelMat);
+      const bezelR = this.makeRBox(rimT, recessH, rimD, 0x101015, 0.22, 0.36, 0.008, bezelMat);
       bezelR.position.set(recessW / 2 + rimT / 2, 1.78, 0.062);
       const innerWell = new THREE.Mesh(
         new THREE.PlaneGeometry(recessW + 0.02, recessH + 0.02),
-        new THREE.MeshBasicMaterial({ color: 0x09080c }),
+        new THREE.MeshBasicMaterial({ color: 0x060608 }),
       );
       innerWell.position.set(0, 1.78, 0.052);
       this.monGroup.add(bezelTop, bezelBot, bezelL, bezelR, innerWell);
@@ -485,15 +631,15 @@
       this.monitorLed.position.set(1.22, 1.78 - recessH / 2 - rimChin * 0.52, 0.096);
       this.monGroup.add(this.monitorLed);
 
-      // Recessed IPS LCD screen (clears monitor_shell.glb Mon_FrontBezel at z=0.049)
+      // Recessed IPS LCD screen (clears monitor_shell.glb Mon_FrontBezel max z=0.048!)
       this.monitorScreenMat = new THREE.MeshStandardMaterial({
         map: this.monitorTexture,
         emissiveMap: this.monitorTexture,
         emissive: new THREE.Color(0xffffff),
         emissiveIntensity: 0.78,
-        roughness: 0.30,
-        metalness: 0.05,
-        envMapIntensity: 0.12,
+        roughness: 0.28,
+        metalness: 0.04,
+        envMapIntensity: 0.10,
       });
       this.monitorScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(recessW, recessH), this.monitorScreenMat);
       this.monitorScreenMesh.position.set(0, 1.78, 0.058);
@@ -506,61 +652,77 @@
         new THREE.MeshStandardMaterial({
           color: 0xf0ecff,
           transparent: true,
-          opacity: 0.055,
-          roughness: 0.10,
-          metalness: 0.28,
-          envMapIntensity: 0.45,
+          opacity: 0.05,
+          roughness: 0.08,
+          metalness: 0.26,
+          envMapIntensity: 0.42,
           depthWrite: false,
         }),
       );
       coverGlass.position.set(0, 1.78, 0.076);
       this.monGroup.add(coverGlass);
 
-      // Sculpted 65% mechanical keyboard
+      // Sculpted 65% mechanical keyboard + soft contact shadow
       this.kbGroup = new THREE.Group();
       this.kbGroup.position.set(1.20, 0.028, 1.05);
       this.scene.add(this.kbGroup);
-      this.kbProc = this.makeRBox(2.50, 0.11, 0.88, 0x3b3847, 0.6, 0.36, 0.02);
+      const kbAO = this.createContactShadow(3.04, 1.18, 0.54);
+      kbAO.position.set(0, 0.002, 0.03);
+      this.kbGroup.add(kbAO);
+      this.kbProc = this.makeRBox(2.50, 0.11, 0.88, 0x262630, 0.6, 0.36, 0.02);
       this.kbProc.position.y = 0.06;
       this.kbGroup.add(this.kbProc);
       this.tagInteractive(this.kbProc, 'action', 'keyboard', 'Keyboard');
 
-      // Sculpted ergonomic wireless mouse
+      // Sculpted ergonomic wireless mouse + gliding contact shadow
       this.mouseGroup = new THREE.Group();
       this.mouseGroup.position.set(3.05, 0.028, 1.08);
       this.scene.add(this.mouseGroup);
-      this.mouseProc = this.makeRBox(0.56, 0.24, 0.92, 0x343140, 0.2, 0.48, 0.09);
+      const mouseAO = this.createContactShadow(0.84, 1.26, 0.50);
+      mouseAO.position.set(0, 0.002, 0.02);
+      this.mouseGroup.add(mouseAO);
+      this.mouseProc = this.makeRBox(0.56, 0.24, 0.92, 0x22222c, 0.2, 0.48, 0.09);
       this.mouseProc.position.y = 0.12;
       this.mouseGroup.add(this.mouseProc);
       this.tagInteractive(this.mouseProc, 'action', 'mouse', 'Mouse');
 
-      // Matte studio gateway/router
+      // Matte studio gateway/router + soft contact shadow
       this.routerGroup = new THREE.Group();
       this.routerGroup.position.set(3.75, 0.028, -1.15);
       this.scene.add(this.routerGroup);
+      const routerAO = this.createContactShadow(1.12, 0.80, 0.46);
+      routerAO.position.set(0, 0.002, 0.02);
+      this.routerGroup.add(routerAO);
       this.routerProc = this.makeRBox(0.82, 0.34, 0.54, 0xf2eef8, 0.06, 0.42, 0.06);
       this.routerProc.position.y = 0.17;
       this.routerGroup.add(this.routerProc);
       this.routerLed = new THREE.Mesh(
-        new THREE.SphereGeometry(0.026, 10, 10),
+        new THREE.BoxGeometry(0.18, 0.015, 0.016),
         new THREE.MeshBasicMaterial({ color: 0x8d86a0 }),
       );
-      this.routerLed.position.set(0, 0.17, 0.28);
+      this.routerLed.position.set(0, 0.173, 0.274);
       this.routerGroup.add(this.routerLed);
       this.tagInteractive(this.routerProc, 'action', 'router', 'Network Gateway');
 
-      // Clean DisplayPort cable
+      // Clean DisplayPort cable routed from GPU DisplayPort port #2 through monitor stand oval pass-through!
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-2.15, 1.68, -1.92),
-        new THREE.Vector3(-1.1, 0.95, -2.25),
-        new THREE.Vector3(0.45, 0.65, -2.05),
-        new THREE.Vector3(1.55, 1.25, -1.35),
+        new THREE.Vector3(-2.15, 1.763, -1.80),
+        new THREE.Vector3(-1.35, 1.15, -2.25),
+        new THREE.Vector3(0.45, 0.42, -2.02),
+        new THREE.Vector3(1.55, 0.508, -1.48),
+        new THREE.Vector3(1.55, 0.52, -1.28),
+        new THREE.Vector3(1.55, 1.52, -1.18),
       ]);
       const dpCable = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 24, 0.03, 8, false),
-        new THREE.MeshStandardMaterial({ color: 0x3b354d, roughness: 0.78, envMapIntensity: 0.12 }),
+        new THREE.TubeGeometry(curve, 32, 0.024, 8, false),
+        new THREE.MeshStandardMaterial({ color: 0x1a1922, roughness: 0.72, metalness: 0.08, envMapIntensity: 0.10 }),
       );
-      this.scene.add(dpCable);
+      const dpPlug = new THREE.Mesh(
+        RoundedBox(0.082, 0.044, 0.12, 1, 0.008),
+        new THREE.MeshStandardMaterial({ color: 0x14141a, roughness: 0.52, metalness: 0.18 }),
+      );
+      dpPlug.position.set(-2.15, 1.763, -1.83);
+      this.scene.add(dpCable, dpPlug);
     }
 
     loadBlenderModels() {
@@ -587,11 +749,20 @@
           (gltf) => {
             gltf.scene.traverse((obj) => {
               if (obj.isMesh) {
-                obj.castShadow = !this.safeMode;
+                const nm = obj.name || '';
+                const isMicro = /^(PwrPin|SensePin|SMD_|FPanel_|CapBase_|CapDome_|BP_Screw|IOVent_|SSD_Bolt|Key_|WireClip_|NVMe_Pins|RAM_Pins|PortTongue_|IEC_Pin)/.test(nm);
+                obj.castShadow = !this.safeMode && !isMicro;
                 obj.receiveShadow = !this.safeMode;
-                if (obj.material && obj.material.isMeshStandardMaterial) {
-                  obj.material.envMapIntensity = (obj.material.metalness > 0.7) ? 0.50 : 0.18;
-                }
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                mats.forEach((m) => {
+                  if (!m) return;
+                  if (m.map) m.map.anisotropy = this.maxAniso;
+                  if (m.isMeshStandardMaterial) {
+                    if (m.metalness > 0.85) m.envMapIntensity = 0.78;
+                    else if (m.metalness > 0.5) m.envMapIntensity = 0.46;
+                    else m.envMapIntensity = 0.15;
+                  }
+                });
                 if (key === 'gpu' && obj.name === 'GPU_PCIe') obj.visible = false;
               }
             });
@@ -630,16 +801,24 @@
 
     drawCable(group, pts, radius, color) {
       const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+      const braid = window.WORKSHOP_TEXTURES ? window.WORKSHOP_TEXTURES.getBraidedCable(color) : null;
       const m = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 18, radius, 8, false),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.76, metalness: 0.06, envMapIntensity: 0.12 }),
+        new THREE.TubeGeometry(curve, 14, radius, 6, false),
+        new THREE.MeshStandardMaterial({
+          map: braid || null,
+          color: braid ? 0xffffff : color,
+          roughness: 0.78,
+          metalness: 0.08,
+          envMapIntensity: 0.14,
+        }),
       );
+      m.castShadow = !this.safeMode;
       group.add(m);
     }
 
     drawCableBundle(group, basePts, strands, spreadVec, radius, colors, combTs = [0.32, 0.68], plugStart = null, plugEnd = null) {
-      const combMat = new THREE.MeshStandardMaterial({ color: 0x3b354b, metalness: 0.72, roughness: 0.30 });
-      const plugMat = new THREE.MeshStandardMaterial({ color: 0x16141d, roughness: 0.56, metalness: 0.18 });
+      const combMat = new THREE.MeshStandardMaterial({ color: 0x252430, metalness: 0.78, roughness: 0.28, envMapIntensity: 0.45 });
+      const plugMat = new THREE.MeshStandardMaterial({ color: 0x101015, roughness: 0.54, metalness: 0.18, envMapIntensity: 0.14 });
       const centerCurve = new THREE.CatmullRomCurve3(basePts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
       const spreadDir = new THREE.Vector3(spreadVec[0], spreadVec[1], spreadVec[2]);
       const halfSpan = spreadDir.length();
@@ -779,24 +958,30 @@
       this.spinFans = [];
       Object.values(this.groups).forEach((g) => this.clearGroup(g));
 
-      // Motherboard PCB + Blender VRM heatsinks / I/O armor / CMOS battery
-      const mbTex = window.WORKSHOP_TEXTURES
-        ? window.WORKSHOP_TEXTURES.getMotherboardPcb({ id: 'atx_m3', name: 'ATX', maker: 'IsoBox', chipset: 'Q35', form: 'ATX', color: 0x201d2b, accent: 0x8a72cc, socket: 'x86_64', ramType: 'DDR' })
-        : null;
-      const mb = new THREE.Mesh(
-        RoundedBox(0.06, 2.04, 1.72, 1, 0.015),
+      // Motherboard matte PCB slab + razor-sharp pixel-aligned 2048x2048 mb_pcb.jpg face
+      const mbSlab = new THREE.Mesh(
+        RoundedBox(0.056, 2.04, 1.72, 1, 0.012),
+        new THREE.MeshStandardMaterial({ color: 0x101115, roughness: 0.65, metalness: 0.16, envMapIntensity: 0.12 }),
+      );
+      mbSlab.position.set(-0.41, bY + 1.88, -0.06);
+      mbSlab.castShadow = !this.safeMode;
+      mbSlab.receiveShadow = !this.safeMode;
+      const mbFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.72, 2.04),
         new THREE.MeshStandardMaterial({
-          map: mbTex ? mbTex.map : null,
-          bumpMap: mbTex ? mbTex.bumpMap : null,
-          bumpScale: 0.015,
-          color: mbTex ? 0xcfd3e0 : 0x201d2b,
+          map: this.pbrTex.mbPcb,
+          bumpMap: this.pbrTex.mbBump,
+          bumpScale: 0.018,
+          color: 0xffffff,
           roughness: 0.56,
-          metalness: 0.18,
-          envMapIntensity: 0.15,
+          metalness: 0.14,
+          envMapIntensity: 0.14,
         }),
       );
-      mb.position.set(-0.41, bY + 1.88, -0.06);
-      this.groups.mb.add(mb);
+      mbFace.rotation.y = Math.PI / 2;
+      mbFace.position.set(-0.381, bY + 1.88, -0.06);
+      mbFace.receiveShadow = !this.safeMode;
+      this.groups.mb.add(mbSlab, mbFace);
       if (this.glb.mb_hs) {
         const hs = this.glb.mb_hs.clone();
         hs.position.set(-0.38, bY + 1.88, -0.06);
@@ -810,7 +995,7 @@
         this.groups.cpu.add(cpu);
       }
 
-      // Matte-black CPU cooler tower
+      // DeepCool AK620-inspired matte-black CPU cooler tower
       if (parts.cooler !== false && this.glb.cooler) {
         const c = this.glb.cooler.clone();
         c.position.set(-0.36, bY + 2.34, -0.22);
@@ -818,19 +1003,19 @@
         this.groups.cooler.add(c);
       }
 
-      // Low-profile DDR5 RAM sticks
+      // Low-profile sculpted DDR5 RAM sticks snapped accurately into DIMM A2 & B2 sockets
       if (parts.ram !== false && this.glb.ram) {
-        [0.24, 0.40].forEach((rz) => {
+        [0.232, 0.376].forEach((rz) => {
           const r = this.glb.ram.clone();
-          r.position.set(-0.39, bY + 2.34, rz);
+          r.position.set(-0.382, bY + 2.34, rz);
           this.groups.ram.add(r);
         });
       }
 
-      // Ribbed NVMe SSD
+      // Ribbed NVMe SSD proud of motherboard PCB face
       if (parts.nvme !== false && this.glb.nvme) {
         const nv = this.glb.nvme.clone();
-        nv.position.set(-0.39, bY + 1.86, -0.06);
+        nv.position.set(-0.376, bY + 1.86, -0.06);
         this.groups.nvme.add(nv);
       }
 
@@ -843,7 +1028,7 @@
         this.groups.sata.add(ss);
       }
 
-      // Founders-style minimal GPU
+      // Founders/ProArt-style sculpted GPU (glass-facing 12VHPWR socket + LED badge!)
       if (parts.gpu !== false && this.glb.gpu) {
         const gpu = this.glb.gpu.clone();
         gpu.rotation.y = Math.PI;
@@ -857,11 +1042,12 @@
         this.groups.gpu.add(gpu);
       }
 
-      // Chassis fans: rear exhaust + top exhaust + 3x front intake (behind oak slats!)
+      // Chassis fans: rear exhaust (aligned with framed cutout bay) + top exhaust + 3x front intake
       if (parts.fans !== false && this.glb.fan) {
         const rearFan = this.glb.fan.clone();
         rearFan.rotation.x = Math.PI / 2;
-        rearFan.position.set(-0.04, bY + 2.34, -1.43);
+        rearFan.scale.setScalar(0.88);
+        rearFan.position.set(0.24, bY + 2.38, -1.43);
         rearFan.traverse((o) => { if (o.name && o.name.startsWith('FanRotor_')) { o.userData.spinAxis = 'y'; this.spinFans.push(o); } });
         const topFan = this.glb.fan.clone();
         topFan.rotation.set(0, 0, 0);
@@ -877,62 +1063,59 @@
         });
       }
 
-      // Minimal modular PSU
+      // Minimal modular ATX 3.0 850W PSU (IEC inlet + red rocker switch visible in rear cutout!)
       if (parts.psu !== false && this.glb.psu) {
         const p = this.glb.psu.clone();
         p.position.set(-0.08, bY + 0.42, -0.96);
         this.groups.psu.add(p);
       }
 
-      // Individually sleeved multi-conductor combed cable bundles + molded plugs + SATA data ribbon
+      // Rich dark-obsidian & slate combed braided cable bundles + molded plugs + SATA data ribbon
       if (parts.cables !== false) {
-        // 24-pin ATX motherboard power (6 parallel sleeved strands curving cleanly into tray grommet)
         this.drawCableBundle(
           this.groups.cables,
           [[-0.33, bY + 2.10, 0.70], [-0.18, bY + 2.10, 0.76], [-0.21, bY + 2.10, 0.84], [-0.42, bY + 2.10, 0.86]],
           6, [0, 0.16, 0], 0.0135,
-          [0x262333, 0x4b426b, 0x262333, 0x7b6ca8, 0x262333, 0x4b426b],
+          [0x191822, 0x2c293a, 0x191822, 0x514280, 0x191822, 0x2c293a],
           [0.44],
           [0.068, 0.44, 0.085],
           null,
         );
-        // 8-pin EPS CPU power (4 strands curving cleanly into top-rear tray grommet)
         this.drawCableBundle(
           this.groups.cables,
           [[-0.34, bY + 2.76, -0.48], [-0.28, bY + 2.94, -0.47], [-0.36, bY + 3.00, -0.42], [-0.43, bY + 2.98, -0.35]],
           4, [0, 0, 0.06], 0.014,
-          [0x262333, 0x4b426b, 0x262333, 0x4b426b],
+          [0x191822, 0x2c293a, 0x191822, 0x2c293a],
           [0.48],
           [0.062, 0.062, 0.19],
           null,
         );
-        // 12VHPWR 16-pin GPU power (4 parallel strands + 2 tangent-aligned combs diving into PSU shroud grommet)
+        // 12VHPWR 16-pin GPU power plugging cleanly into the glass-facing GPU_PwrSocket at (0.40, bY+1.485, 0.00)!
         this.drawCableBundle(
           this.groups.cables,
-          [[0.40, bY + 1.48, 0.00], [0.46, bY + 1.24, 0.11], [0.28, bY + 0.96, 0.16], [0.08, bY + 0.78, 0.16]],
-          4, [0, 0, 0.062], 0.0145,
-          [0x262333, 0x6750a4, 0x262333, 0x8b76c6],
+          [[0.415, bY + 1.485, 0.00], [0.465, bY + 1.24, 0.11], [0.28, bY + 0.96, 0.16], [0.08, bY + 0.78, 0.16]],
+          4, [0, 0, 0.056], 0.014,
+          [0x191822, 0x4b3d7a, 0x191822, 0x5d4c91],
           [0.34, 0.66],
-          [0.068, 0.072, 0.17],
+          [0.070, 0.072, 0.165],
           null,
         );
-        // Flat SATA data cable connecting motherboard SATA header -> 2.5" SATA SSD gold connector
         this.drawCable(
           this.groups.cables,
           [[-0.32, bY + 1.38, 0.70], [-0.24, bY + 1.08, 0.73], [-0.14, bY + 0.84, 0.70], [-0.01, bY + 0.80, 0.68]],
-          0.019, 0x1e1b28,
+          0.019, 0x191822,
         );
         const sataPlug = new THREE.Mesh(
           RoundedBox(0.065, 0.042, 0.11, 1, 0.008),
-          new THREE.MeshStandardMaterial({ color: 0x16141d, roughness: 0.56, metalness: 0.15 }),
+          new THREE.MeshStandardMaterial({ color: 0x101015, roughness: 0.56, metalness: 0.15 }),
         );
         sataPlug.position.set(-0.02, bY + 0.80, 0.68);
         this.groups.cables.add(sataPlug);
       }
 
-      // Status LEDs & lights
+      // Status LEDs & lights (subtle studio inspection light when glass side panel is open)
       this.pwrRingMat.color.setHex(state.postError ? 0xd95f59 : (state.poweredOn ? 0x6750a4 : 0x9b92b5));
-      this.caseLight.intensity = state.poweredOn && !state.postError ? 1.55 : 0.0;
+      this.caseLight.intensity = state.poweredOn && !state.postError ? 1.65 : (state.sidePanelOpen ? 0.55 : 0.0);
       if (this.screenLight) this.screenLight.intensity = state.poweredOn ? 0.62 : 0.0;
       if (this.monitorScreenMat) this.monitorScreenMat.emissiveIntensity = state.poweredOn ? 0.88 : 0.25;
       if (this.monitorLed) this.monitorLed.material.color.setHex(state.postError ? 0xd95f59 : (state.poweredOn ? 0x7a63cc : 0xa5834a));
