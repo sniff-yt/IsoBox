@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean M3 flat desktop monitor / VM icon -->
+    <path
+        android:fillColor="#0B57D0"
+        android:pathData="M29,31h50c3.31,0 6,2.69 6,6v28c0,3.31 -2.69,6 -6,6H29c-3.31,0 -6,-2.69 -6,-6V37c0,-3.31 2.69,-6 6,-6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,36h50c0.55,0 1,0.45 1,1v28c0,0.55 -0.45,1 -1,1H29c-0.55,0 -1,-0.45 -1,-1V37c0,-0.55 0.45,-1 1,-1z" />
+    <path
+        android:fillColor="#D3E3FD"
+        android:pathData="M34,42h40v18H34z" />
+    <path
+        android:fillColor="#0B57D0"
+        android:pathData="M48,71h12v4h8v4H40v-4h8v-4z" />
+    <path
+        android:fillColor="#0B57D0"
+        android:pathData="M50,46l11,5l-11,5z" />
+</vector>

@@ -1,0 +1,3 @@
+-keep class com.isobox.vm.data.** { *; }
+-keep class com.isobox.vm.engine.** { *; }
+-keep class com.isobox.vm.vnc.** { *; }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">IsoBox</string>
+    <string name="notification_channel_name">Virtual Machine Runtime</string>
+    <string name="notification_channel_desc">Shows active QEMU virtual machine sessions and quick stop controls.</string>
+</resources>
