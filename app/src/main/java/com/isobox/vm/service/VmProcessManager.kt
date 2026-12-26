@@ -618,6 +618,10 @@ class VmProcessManager(private val appContext: Context) {
         }
     }
 
+    fun setAudioVolume(volume: Float) = wavAudioPlayer.setVolume(volume)
+    fun getAudioVolume(): Float = wavAudioPlayer.getVolume()
+    fun setAudioEqEnabled(enabled: Boolean) = wavAudioPlayer.setEqualizerEnabled(enabled)
+
     private fun tryLaunchInTermux(scriptContent: String): Boolean {
         return runCatching {
             val intent = Intent().apply {

@@ -63,6 +63,8 @@ object QemuCommandBuilder {
                 append(",tb-size=$resolvedTbCache")
             }
             args += listOf("-accel", tcgOpts)
+            // Prevent Android LMK / memlock rlimit failures on large TCG translation caches
+            args += listOf("-overcommit", "mem-lock=off")
         }
 
         // CPU & SMP (honor TargetArch & "Use device specs")
@@ -130,7 +132,7 @@ object QemuCommandBuilder {
                 if (vm.diskPath.isNotBlank()) {
                     args += listOf(
                         "-drive",
-                        "file=${vm.diskPath},format=$diskFormatFlag,if=none,id=osdisk,cache=writeback,aio=threads,discard=unmap",
+                        "file=${vm.diskPath},format=$diskFormatFlag,if=none,id=osdisk,cache=writeback,aio=threads,discard=unmap,detect-zeroes=on",
                     )
                     args += listOf("-device", "ide-hd,bus=ide.0,drive=osdisk$bootDiskIdx")
                 }
@@ -155,7 +157,7 @@ object QemuCommandBuilder {
                 if (vm.diskPath.isNotBlank()) {
                     args += listOf(
                         "-drive",
-                        "file=${vm.diskPath},format=$diskFormatFlag,if=none,id=osdisk,cache=writeback,aio=threads,discard=unmap",
+                        "file=${vm.diskPath},format=$diskFormatFlag,if=none,id=osdisk,cache=writeback,aio=threads,discard=unmap,detect-zeroes=on",
                     )
                     args += listOf("-device", "scsi-hd,bus=scsi0.0,drive=osdisk$bootDiskIdx")
                 }
@@ -243,20 +245,20 @@ object QemuCommandBuilder {
             else -> args += listOf("-vga", vm.vgaAdapter.qemuFlag)
         }
 
-        // Audio driver (auto-selected per OS era; uses built-in wav backend when Android AudioTrack streamer is active)
+        // Audio driver (auto-selected per OS era; 48 kHz fixed-settings matches Android AudioFlinger natively)
         if (vm.enableAudio && vm.audioAdapter != AudioAdapter.NONE) {
             val baseAudio = if (vm.audioAdapter == AudioAdapter.AUTO) {
                 resolveDefaultAudio(vm.preset)
             } else {
                 vm.audioAdapter
             }
-            val resolvedAudio = if (!isX86 && (baseAudio == AudioAdapter.SB16 || baseAudio == AudioAdapter.ADLIB)) {
+            val resolvedAudio = if (!isX86 && (baseAudio == AudioAdapter.SB16 || baseAudio == AudioAdapter.ADLIB || baseAudio == AudioAdapter.CS4231A)) {
                 AudioAdapter.INTEL_HDA
             } else {
                 baseAudio
             }
             val audiodevSpec = if (audioWavPath.isNotBlank()) {
-                "wav,id=snd0,path=$audioWavPath,out.frequency=44100,out.channels=2,out.format=s16"
+                "wav,id=snd0,path=$audioWavPath,out.frequency=48000,out.channels=2,out.format=s16,out.fixed-settings=on"
             } else {
                 "none,id=snd0"
             }
@@ -265,6 +267,7 @@ object QemuCommandBuilder {
                 AudioAdapter.AC97 -> args += listOf("-audiodev", audiodevSpec, "-device", "AC97,audiodev=snd0")
                 AudioAdapter.ES1370 -> args += listOf("-audiodev", audiodevSpec, "-device", "ES1370,audiodev=snd0")
                 AudioAdapter.SB16 -> args += listOf("-audiodev", audiodevSpec, "-device", "sb16,audiodev=snd0")
+                AudioAdapter.CS4231A -> args += listOf("-audiodev", audiodevSpec, "-device", "cs4231a,audiodev=snd0")
                 AudioAdapter.ADLIB -> args += listOf("-audiodev", audiodevSpec, "-device", "adlib,audiodev=snd0")
                 else -> {}
             }

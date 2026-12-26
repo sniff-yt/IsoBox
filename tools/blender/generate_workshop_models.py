@@ -386,6 +386,78 @@ def make_psu():
     export_glb("psu.glb")
 
 
+def make_cpu_chip():
+    """Minimalist desktop CPU package (substrate PCB, chamfered nickel IHS, orientation arrow)."""
+    clear_scene()
+    m_pcb = make_mat("CPU_PCB", (0.05, 0.14, 0.10, 1), metallic=0.18, roughness=0.45)
+    m_ihs = make_mat("CPU_IHS", (0.76, 0.78, 0.80, 1), metallic=0.94, roughness=0.22)
+    m_gold = make_mat("CPU_Gold", (0.88, 0.70, 0.24, 1), metallic=0.96, roughness=0.20)
+
+    # Substrate PCB seated flush vertically along X (facing +X out of motherboard socket)
+    add_box("CPU_Sub", (0.022, 0.34, 0.34), (0.011, 0, 0), mat=m_pcb, bevel=0.004)
+    # Recessed brushed-nickel IHS spreader
+    add_box("CPU_IHS_Base", (0.030, 0.26, 0.26), (0.032, 0, 0), mat=m_ihs, bevel=0.012, segs=2)
+    add_box("CPU_IHS_Top", (0.014, 0.21, 0.21), (0.050, 0, 0), mat=m_ihs, bevel=0.008, segs=2)
+    # Tiny gold corner alignment triangle indicator
+    add_box("CPU_AlignArrow", (0.008, 0.032, 0.032), (0.026, -0.142, -0.142), mat=m_gold, bevel=0.002)
+
+    export_glb("cpu_chip.glb")
+
+
+def make_case_fan():
+    """Sculpted 120mm minimalist chassis fan with corner vibration pads and spinning rotor."""
+    clear_scene()
+    m_frame = make_mat("CFan_Frame", (0.14, 0.15, 0.17, 1), metallic=0.25, roughness=0.46)
+    m_pad = make_mat("CFan_Pad", (0.30, 0.32, 0.36, 1), metallic=0.05, roughness=0.80)
+    m_blade = make_mat("CFan_Blade", (0.18, 0.20, 0.23, 1), metallic=0.20, roughness=0.42)
+    m_hub = make_mat("CFan_Hub", (0.64, 0.67, 0.72, 1), metallic=0.92, roughness=0.22)
+
+    build_axial_fan("CaseFan0", 0.36, 0.10, (0, 0, 0), (0, 0, 0), m_frame, m_blade, m_hub, blades=9)
+    # Minimal corner rubber dampers
+    for sx in (-0.30, 0.30):
+        for sy in (-0.30, 0.30):
+            add_box(f"CFan_Pad_{sx}_{sy}", (0.12, 0.12, 0.115), (sx, sy, 0), mat=m_pad, bevel=0.018)
+
+    export_glb("case_fan.glb")
+
+
+def make_sata_ssd():
+    """Minimalist 2.5-inch brushed-graphite SATA SSD with recessed gold edge connectors."""
+    clear_scene()
+    m_body = make_mat("SSD_Body", (0.18, 0.20, 0.23, 1), metallic=0.78, roughness=0.32)
+    m_band = make_mat("SSD_Band", (0.32, 0.36, 0.42, 1), metallic=0.88, roughness=0.26)
+    m_gold = make_mat("SSD_Gold", (0.88, 0.70, 0.24, 1), metallic=0.95, roughness=0.22)
+
+    add_box("SSD_Shell", (0.06, 0.68, 0.46), (0.03, 0, 0), mat=m_body, bevel=0.012, segs=2)
+    add_box("SSD_Trim", (0.012, 0.56, 0.08), (0.062, 0, 0.12), mat=m_band, bevel=0.004)
+    add_box("SSD_SATA_Data", (0.018, 0.03, 0.10), (0.015, -0.34, -0.10), mat=m_gold)
+    add_box("SSD_SATA_Pwr", (0.018, 0.03, 0.18), (0.015, -0.34, 0.08), mat=m_gold)
+
+    export_glb("sata_ssd.glb")
+
+
+def make_mb_heatsink():
+    """Minimalist ATX VRM heatsink, anodized I/O shroud, CMOS coin cell, and chipset block."""
+    clear_scene()
+    m_alu = make_mat("MB_Alu", (0.20, 0.22, 0.26, 1), metallic=0.88, roughness=0.30)
+    m_silver = make_mat("MB_Silver", (0.76, 0.79, 0.83, 1), metallic=0.95, roughness=0.18)
+    m_slot = make_mat("MB_Slot", (0.06, 0.07, 0.09, 1), metallic=0.25, roughness=0.52)
+
+    # Tall rear I/O VRM armor along -Y (rear edge) and top VRM fin strip
+    add_box("MB_IO_Shroud", (0.20, 0.26, 0.74), (0.10, -0.68, 0.48), mat=m_alu, bevel=0.018, segs=2)
+    add_box("MB_Top_VRM", (0.16, 0.54, 0.16), (0.08, -0.16, 0.78), mat=m_alu, bevel=0.014, segs=2)
+    # Brushed chipset heatsink block (lower right)
+    add_box("MB_Chipset", (0.08, 0.46, 0.40), (0.04, 0.46, -0.58), mat=m_alu, bevel=0.012, segs=2)
+    add_box("MB_Chipset_Cap", (0.015, 0.34, 0.06), (0.085, 0.46, -0.46), mat=m_silver, bevel=0.004)
+    # Armored PCIe x16 primary slot
+    add_box("MB_PCIe_Armor", (0.07, 0.86, 0.07), (0.035, -0.22, -0.34), mat=m_silver, bevel=0.006)
+    add_box("MB_PCIe_Inner", (0.075, 0.80, 0.035), (0.038, -0.22, -0.34), mat=m_slot)
+    # CR2032 CMOS coin battery
+    add_cyl("MB_CMOS", 0.075, 0.022, (0.02, 0.18, -0.66), rot=(0, math.pi / 2, 0), verts=22, mat=m_silver)
+
+    export_glb("mb_heatsink.glb")
+
+
 if __name__ == "__main__":
     print(f"[Blender] Output directory: {OUT_DIR}")
     make_gpu_rtx()
@@ -397,4 +469,8 @@ if __name__ == "__main__":
     make_mouse()
     make_router_wifi6e()
     make_psu()
-    print("[Blender] All 9 minimal industrial-design GLB models exported!")
+    make_cpu_chip()
+    make_case_fan()
+    make_sata_ssd()
+    make_mb_heatsink()
+    print("[Blender] All 13 minimal industrial-design GLB models exported!")

@@ -231,6 +231,7 @@ enum class AudioAdapter(val label: String, val qemuDevice: String) {
     AC97("Intel AC97 (Win XP/7)", "AC97"),
     ES1370("Ensoniq ES1370 (Win 98)", "ES1370"),
     SB16("Sound Blaster 16 (DOS/95)", "sb16"),
+    CS4231A("Crystal CS4231A (Win 95/WSS)", "cs4231a"),
     ADLIB("AdLib FM (Retro)", "adlib"),
     NONE("Disabled", ""),
 }

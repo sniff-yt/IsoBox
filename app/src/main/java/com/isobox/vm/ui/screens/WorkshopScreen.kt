@@ -189,7 +189,7 @@ fun WorkshopScreen(
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
             setLayerType(View.LAYER_TYPE_NONE, null)
-            setBackgroundColor(android.graphics.Color.parseColor("#141518"))
+            setBackgroundColor(android.graphics.Color.parseColor("#EFEAF6"))
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -468,7 +468,7 @@ fun WorkshopScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF141518)),
+            .background(Color(0xFFEFEAF6)),
     ) {
         AndroidView(
             factory = { webView },
@@ -482,8 +482,8 @@ fun WorkshopScreen(
         }
         overlayMessage?.let { msg ->
             Surface(
-                color = Color(0xF01B1D21),
-                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shape = RoundedCornerShape(24.dp),
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(24.dp),
@@ -492,8 +492,8 @@ fun WorkshopScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Workbench Display Notice", style = MaterialTheme.typography.titleMedium, color = Color(0xFFECEEF1))
-                    Text(msg, style = MaterialTheme.typography.bodySmall, color = Color(0xFF9398A1))
+                    Text("Workbench Display Notice", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { reloadWith(WorkshopRenderMode.SAFE_3D) }) { Text("Safe 3D") }
                         OutlinedButton(onClick = { reloadWith(WorkshopRenderMode.STUDIO) }) { Text("Retry") }

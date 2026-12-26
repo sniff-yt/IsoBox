@@ -3,52 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>IsoBox Workbench</title>
+  <title>IsoBox Workbench — Material 3 Expressive</title>
   <link rel="stylesheet" href="css/workshop.css" />
 </head>
 <body>
   <div class="workbench">
-    <!-- Full-bleed 3D studio viewport -->
+    <!-- Full-bleed 3D Material 3 Expressive studio viewport -->
     <canvas id="scene-canvas"></canvas>
 
-    <!-- Minimal top bar (no fake mode pills, no GUI power/boot buttons) -->
+    <!-- Expressive floating pill header -->
     <header class="mini-bar">
-      <button class="icon-btn" id="btn-exit" title="Back">←</button>
-      <span class="mini-title">Workbench</span>
-      <span class="mini-vm" id="vm-name-label"></span>
+      <div class="brand-pill">
+        <button class="icon-btn" id="btn-exit" title="Back">←</button>
+        <span class="mini-title">Workbench</span>
+        <span class="mini-vm" id="vm-name-label"></span>
+      </div>
+      <div class="progress-pill" id="build-pill">9 / 9 Built</div>
       <div class="spacer"></div>
-      <button class="text-btn" id="btn-hardware">Hardware</button>
+      <button class="text-btn primary" id="btn-build">Build</button>
       <button class="text-btn" id="btn-bios">BIOS</button>
       <button class="icon-btn" id="btn-sound" title="Toggle Sound" aria-label="Toggle Sound">
-        <svg id="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        <svg id="icon-sound-off" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="icon-sound-off" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
       </button>
       <button class="icon-btn" id="btn-rotate" title="Rotate">↻</button>
     </header>
 
-    <!-- Subtle bottom status hint + minimal camera presets -->
+    <!-- Quiet expressive bottom hint + floating pill camera/action dock -->
     <div class="bottom-overlay">
-      <div class="hint-line" id="hint-line">Press the power button on top of the PC case to boot.</div>
+      <div class="hint-line" id="hint-line">Press the physical power button on top of the PC case to boot.</div>
       <div class="cam-strip">
         <button class="cam-btn active" id="cam-desk">Desk</button>
         <button class="cam-btn" id="cam-case">Inside</button>
         <button class="cam-btn" id="cam-screen">Monitor</button>
         <button class="cam-btn" id="cam-rear">Rear</button>
-        <button class="cam-btn hidden" id="btn-mouse-lock">Mouse</button>
-        <button class="cam-btn hidden" id="btn-full-console">Full Console</button>
+        <button class="cam-btn accent hidden" id="btn-mouse-lock">Mouse</button>
+        <button class="cam-btn hidden" id="btn-full-console">Console</button>
       </div>
     </div>
 
-    <!-- Collapsible minimal Real Hardware drawer (closed by default so desk stays clean) -->
+    <!-- Collapsible M3 Expressive PC Builder + Real Hardware Drawer -->
     <aside class="drawer hidden" id="hw-drawer">
       <div class="drawer-head">
-        <span>VM Hardware</span>
+        <span>PC Builder &amp; Hardware</span>
         <button class="icon-btn" id="btn-hw-close">✕</button>
+      </div>
+      <div class="drawer-tabs">
+        <button class="d-tab active" id="tab-parts">Assembly</button>
+        <button class="d-tab" id="tab-hw">VM Specs</button>
       </div>
       <div class="drawer-body" id="hw-body"></div>
     </aside>
 
-    <!-- Interactive Desk Keyboard bar (opens when you tap the 3D mechanical keyboard) -->
+    <!-- Interactive Desk Keyboard bar -->
     <div class="kb-bar hidden" id="kb-bar">
       <div class="kb-keys">
         <button class="kb-chip" data-ks="65307">Esc</button>
@@ -71,11 +78,11 @@
       </form>
     </div>
 
-    <!-- Clean minimal BIOS overlay (opens when you tap BIOS) -->
+    <!-- Clean M3 Expressive BIOS / POST modal -->
     <div class="modal hidden" id="bios-modal">
       <div class="modal-card">
         <div class="modal-head">
-          <span>UEFI / System Configuration</span>
+          <span>UEFI / POST Diagnostics</span>
           <button class="icon-btn" id="btn-bios-close">✕</button>
         </div>
         <div class="modal-body" id="bios-body"></div>

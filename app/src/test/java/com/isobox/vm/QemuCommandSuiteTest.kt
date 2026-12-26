@@ -1081,4 +1081,34 @@ class QemuCommandSuiteTest {
         assertTrue(roundTrip.useDeviceSpecs)
         assertTrue(roundTrip.enableModem)
     }
+
+    @Test
+    fun vectrasAndLimboAudioAndAccelUpgradesApplySafely() {
+        val env = testEnv()
+        val vm = VmConfig(
+            name = "Tuned Win95",
+            preset = VmPreset.WINDOWS_95,
+            diskPath = "/disks/win95.qcow2",
+            storageBus = StorageBus.SATA_AHCI,
+            audioAdapter = com.isobox.vm.data.AudioAdapter.CS4231A,
+            ramMb = 128,
+            enableAudio = true,
+        )
+        val args = QemuCommandBuilder.buildArguments(
+            vm = vm,
+            env = env,
+            hasKvm = false,
+            audioWavPath = "/run/audio_w95.wav",
+        )
+        assertEquals("mem-lock=off", argValueAfter(args, "-overcommit"))
+        assertTrue(args.any { it.contains("detect-zeroes=on") && it.contains("id=osdisk") })
+        assertTrue(args.any { it.contains("out.frequency=48000") && it.contains("out.fixed-settings=on") })
+        assertTrue(args.contains("cs4231a,audiodev=snd0"))
+
+        // Non-x86 auto-upgrades CS4231A to Intel HDA
+        val armVm = vm.copy(arch = com.isobox.vm.data.TargetArch.ARM64)
+        val armArgs = QemuCommandBuilder.buildArguments(armVm, env, hasKvm = false, audioWavPath = "/run/audio_arm.wav")
+        assertFalse(armArgs.contains("cs4231a,audiodev=snd0"))
+        assertTrue(armArgs.contains("hda-duplex,audiodev=snd0"))
+    }
 }

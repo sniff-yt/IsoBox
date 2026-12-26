@@ -907,6 +907,27 @@ fun DisplayScreen(
                         }
                     }
                 }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    var eqOn by remember { mutableStateOf(false) }
+                    Text(
+                        "Audio (48 kHz):",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    listOf("Mute" to 0f, "50%" to 0.5f, "100%" to 1.0f).forEach { (label, vol) ->
+                        PcKeyChip(label) { processManager.setAudioVolume(vol) }
+                    }
+                    PcModifierChip("Clarity EQ", eqOn) {
+                        eqOn = !eqOn
+                        processManager.setAudioEqEnabled(eqOn)
+                    }
+                }
                 ExpressiveGroupRow(
                     index = 0,
                     count = 1,
