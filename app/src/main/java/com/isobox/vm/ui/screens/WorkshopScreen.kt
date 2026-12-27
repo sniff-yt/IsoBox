@@ -84,6 +84,9 @@ private fun guessMimeType(path: String): String {
         lower.endsWith(".css") -> "text/css"
         lower.endsWith(".glb") -> "model/gltf-binary"
         lower.endsWith(".gltf") -> "model/gltf+json"
+        lower.endsWith(".wasm") -> "application/wasm"
+        lower.endsWith(".pck") -> "application/octet-stream"
+        lower.endsWith(".hdr") -> "application/octet-stream"
         lower.endsWith(".json") -> "application/json"
         lower.endsWith(".png") -> "image/png"
         lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
@@ -248,7 +251,7 @@ fun WorkshopScreen(
                         val stream = context.assets.open("workshop/$cleanPath")
                         WebResourceResponse(
                             guessMimeType(cleanPath),
-                            if (cleanPath.endsWith(".glb") || cleanPath.endsWith(".png") || cleanPath.endsWith(".jpg")) null else "UTF-8",
+                            if (cleanPath.endsWith(".glb") || cleanPath.endsWith(".png") || cleanPath.endsWith(".jpg") || cleanPath.endsWith(".wasm") || cleanPath.endsWith(".pck") || cleanPath.endsWith(".hdr")) null else "UTF-8",
                             200,
                             "OK",
                             mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store"),
@@ -418,9 +421,9 @@ fun WorkshopScreen(
         webView.evaluateJavascript("window.refreshRealVmState && window.refreshRealVmState($json);", null)
     }
 
-    // Watchdog: show clean recovery controls if first frame stalls
+    // Watchdog: show clean recovery controls if first frame stalls (allow WASM startup on mobile)
     LaunchedEffect(webViewGeneration) {
-        delay(3500)
+        delay(18000)
         if (!isFirstFrameDrawn && loadError == null) {
             showWatchdog = true
         }

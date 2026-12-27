@@ -23,3 +23,14 @@ Thumbs.db
 *.hprof
 *.apk
 *.aab
+
+# Godot build cache & raw reference downloads (compiled assets live in app/src/main/assets/workshop/)
+godot_dist/
+godot_workshop/.godot/
+godot_workshop/assets/
+godot_workshop/models/
+godot_workshop/textures/
+tools/references/images/
+tools/references/pbr/
+tools/references/glb_candidates/
+tools/references/*.hdr

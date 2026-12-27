@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IsoBox Workbench — Godot 4.8 PC Simulator</title>
+  <link rel="stylesheet" href="css/workshop.css" />
+  <style>
+    #canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      outline: none;
+      touch-action: none;
+      z-index: 0;
+    }
+    #godot-loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: radial-gradient(circle at 50% 42%, #f7f3ff 0%, #ebe5f7 100%);
+      color: #2b2438;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      z-index: 50;
+      transition: opacity 0.35s ease;
+    }
+    #godot-loading.done { opacity: 0; pointer-events: none; }
+    #godot-progress { width: 220px; height: 6px; border-radius: 99px; accent-color: #6750a4; }
+  </style>
+</head>
+<body>
+  <div class="workbench">
+    <!-- Full-bleed Godot 4.8 WebGL2 3D Game Engine Viewport -->
+    <canvas id="canvas">Your browser does not support WebGL2 canvas.</canvas>
+
+    <!-- Expressive floating loading pill while Godot WASM loads -->
+    <div id="godot-loading">
+      <strong style="font-size:15px;letter-spacing:-0.01em;">Starting Godot 4.8 3D Studio…</strong>
+      <progress id="godot-progress" value="0" max="100"></progress>
+      <span id="godot-status-txt" style="font-size:12px;color:#625b71;">Loading PBR scene &amp; studio HDRI</span>
+    </div>
+
+    <!-- Expressive floating pill header -->
+    <header class="mini-bar">
+      <div class="brand-pill">
+        <button class="icon-btn" id="btn-exit" title="Back">←</button>
+        <span class="mini-title">Workbench</span>
+        <span class="mini-vm" id="vm-name-label"></span>
+      </div>
+      <div class="progress-pill" id="build-pill">9 / 9 Built</div>
+      <div class="spacer"></div>
+      <button class="text-btn primary" id="btn-build">Build</button>
+      <button class="text-btn" id="btn-bios">BIOS</button>
+      <button class="icon-btn" id="btn-sound" title="Toggle Sound" aria-label="Toggle Sound">
+        <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="icon-sound-off" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-panel" title="Toggle Glass Side Panel">◫</button>
+    </header>
+
+    <!-- Quiet expressive bottom hint + floating pill camera/action dock -->
+    <div class="bottom-overlay">
+      <div class="hint-line" id="hint-line">Drag to orbit · Pinch/scroll to zoom · Press Power on the PC case to boot.</div>
+      <div class="cam-strip">
+        <button class="cam-btn active" id="cam-desk">Desk</button>
+        <button class="cam-btn" id="cam-case">Inside</button>
+        <button class="cam-btn" id="cam-screen">Monitor</button>
+        <button class="cam-btn" id="cam-rear">Rear</button>
+        <button class="cam-btn accent hidden" id="btn-mouse-lock">Mouse</button>
+        <button class="cam-btn hidden" id="btn-full-console">Console</button>
+      </div>
+    </div>
+
+    <!-- Collapsible M3 Expressive PC Builder + Real Hardware Drawer -->
+    <aside class="drawer hidden" id="hw-drawer">
+      <div class="drawer-head">
+        <span>PC Builder &amp; Hardware</span>
+        <button class="icon-btn" id="btn-hw-close">✕</button>
+      </div>
+      <div class="drawer-tabs">
+        <button class="d-tab active" id="tab-parts">Assembly</button>
+        <button class="d-tab" id="tab-hw">VM Specs</button>
+      </div>
+      <div class="drawer-body" id="hw-body"></div>
+    </aside>
+
+    <!-- Interactive Desk Keyboard bar -->
+    <div class="kb-bar hidden" id="kb-bar">
+      <div class="kb-keys">
+        <button class="kb-chip" data-ks="65307">Esc</button>
+        <button class="kb-chip" data-ks="65289">Tab</button>
+        <button class="kb-chip" data-ks="65293">Enter</button>
+        <button class="kb-chip" data-ks="65288">Bksp</button>
+        <button class="kb-chip" data-ks="65471">F2</button>
+        <button class="kb-chip" data-ks="65481">F12</button>
+        <button class="kb-chip" data-ks="65361">←</button>
+        <button class="kb-chip" data-ks="65362">↑</button>
+        <button class="kb-chip" data-ks="65364">↓</button>
+        <button class="kb-chip" data-ks="65363">→</button>
+        <button class="kb-chip" id="kb-bios">BIOS</button>
+        <button class="kb-chip" id="kb-cad">C+A+Del</button>
+        <button class="kb-chip" id="kb-close">✕</button>
+      </div>
+      <form class="kb-input-row" id="kb-form">
+        <input id="kb-input" type="text" placeholder="Type onto the monitor…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        <button type="submit" class="kb-send">Send</button>
+      </form>
+    </div>
+
+    <!-- Clean M3 Expressive BIOS / POST modal -->
+    <div class="modal hidden" id="bios-modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span>UEFI / POST Diagnostics</span>
+          <button class="icon-btn" id="btn-bios-close">✕</button>
+        </div>
+        <div class="modal-body" id="bios-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/real_hardware.js"></script>
+  <script src="js/godot_app.js"></script>
+  <script src="$GODOT_URL"></script>
+  <script>
+    const GODOT_CONFIG = $GODOT_CONFIG;
+    const engine = new Engine(GODOT_CONFIG);
+    (function () {
+      const loader = document.getElementById('godot-loading');
+      const prog = document.getElementById('godot-progress');
+      const st = document.getElementById('godot-status-txt');
+      engine.startGame({
+        onProgress: function (cur, tot) {
+          if (cur > 0 && tot > 0) {
+            prog.max = tot;
+            prog.value = cur;
+            st.textContent = Math.round((cur / tot) * 100) + '% — Loading Godot 4.8 studio';
+          }
+        },
+      }).then(() => {
+        if (loader) {
+          loader.classList.add('done');
+          setTimeout(() => loader.remove(), 420);
+        }
+        if (window.IsoBoxWorkshopBridge && window.IsoBoxWorkshopBridge.reportReady) {
+          window.IsoBoxWorkshopBridge.reportReady();
+        }
+      }).catch((err) => {
+        const msg = (err && err.message) ? err.message : String(err);
+        if (st) st.textContent = 'Engine error: ' + msg;
+        if (window.IsoBoxWorkshopBridge && window.IsoBoxWorkshopBridge.reportError) {
+          window.IsoBoxWorkshopBridge.reportError(msg);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

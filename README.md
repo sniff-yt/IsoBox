@@ -8,8 +8,8 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20M3%20Expressive-7F52FF?logo=kotlin&logoColor=white)](app/build.gradle.kts)
 [![QEMU](https://img.shields.io/badge/QEMU-9.1.2--r1%20Multi--Arch-FF6600)](app/src/main/assets/alpine/qemu-overlay.tgz)
 [![Audio](https://img.shields.io/badge/Audio-48%20kHz%20Low--Latency%20PCM-0EA5E9)](app/src/main/java/com/isobox/vm/engine/WavAudioPlayer.kt)
-[![3D Workbench](https://img.shields.io/badge/3D%20Studio-Three.js%20%2B%2014%20Blender%20GLBs-6750A4)](tools/blender/generate_workshop_models.py)
-[![APK Size](https://img.shields.io/badge/APK-89.80%20MB%20Offline--Ready-2563EB)](#specifications)
+[![3D Engine](https://img.shields.io/badge/3D%20Engine-Godot%204.8%20WebGL2%20PBR-478CBF?logo=godotengine&logoColor=white)](godot_workshop/project.godot)
+[![APK Size](https://img.shields.io/badge/APK-115.64%20MB%20Offline--Ready-2563EB)](#specifications)
 [![Tests](https://img.shields.io/badge/Tests-40%2F40%20Passing-16A34A)](#testing)
 [![License](https://img.shields.io/badge/License-MIT-black)](LICENSE)
 
@@ -19,23 +19,20 @@
 
 ---
 
-IsoBox bundles **QEMU 9.1.2-r1 (`x86_64`, `ppc`, `aarch64`, `arm`)**, **VirtIO host display modules & ROMs**, **EDK2/OVMF UEFI firmware**, **Alpine Linux 3.21.3 (`aarch64`)**, and **PRoot** inside a single **89.80 MB** Android APK. It pairs a tuned, non-root Android virtualization engine with a light-mode **Material 3 Expressive** interface and an interactive **Blender 4.0 + Three.js PBR 3D PC Workbench**.
+IsoBox bundles **QEMU 9.1.2-r1 (`x86_64`, `ppc`, `aarch64`, `arm`)**, **VirtIO host display modules & ROMs**, **EDK2/OVMF UEFI firmware**, **Alpine Linux 3.21.3 (`aarch64`)**, and **PRoot** inside a single **115.64 MB** Android APK (under the `210 MB` budget). It pairs a tuned, non-root Android virtualization engine with a light-mode **Material 3 Expressive** interface and an embedded **Godot 4.8-stable WebGL2 3D PC Simulator** powered by real **MIT/CC0 hardware models, Poly Haven studio HDRI, and ambientCG PBR textures**.
 
-## Screenshots — Material 3 Expressive 3D PC Workbench
+## Screenshots — Godot 4.8 3D PC Simulator
 
 <p align="center">
-  <img src="docs/workbench-desk.png" alt="IsoBox Walnut & Obsidian M3 Expressive Workbench Desk View" width="49%" />
-  <img src="docs/workbench-build.png" alt="IsoBox Detailed PC Interior, GPU Heatpipes & Braided Cables" width="49%" />
+  <img src="docs/workbench-desk.png" alt="IsoBox Godot 4.8 Fractal North Walnut & Glass Setup" width="49%" />
+  <img src="docs/workbench-build.png" alt="IsoBox Godot 4.8 PC Interior & M3 Expressive Build Drawer" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/workbench-socket.png" alt="Laser-Etched AM5 CPU, 12-Phase VRM & Copper Bridge Heatpipe" width="49%" />
-  <img src="docs/workbench-rear.png" alt="Rear Chassis Cutouts, DisplayPort Pass-Through & PSU Switch" width="49%" />
+  <img src="docs/workbench-socket.png" alt="AM5 CPU Socket, DDR5 DIMM Silkscreen, NVMe & Debug LEDs" width="49%" />
+  <img src="docs/workbench-periph.png" alt="CNC 65% Mechanical Keyboard & Ergonomic Mouse (HDRI PBR)" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/workbench-periph.png" alt="65% CNC Mechanical Keyboard & Subsurf Ergonomic Mouse" width="49%" />
-  <img src="docs/workbench-monitor.png" alt="Recessed Chamfered-Bezel Studio Monitor" width="49%" />
-</p>
-<p align="center">
+  <img src="docs/workbench-rear.png" alt="Rear Chassis Cutouts & DisplayPort Pass-Through" width="49%" />
   <img src="docs/workbench-mobile.png" alt="IsoBox Workbench Portrait Mobile Layout" width="215" />
 </p>
 
@@ -45,7 +42,7 @@ We studied the open-source implementations of **Limbo PC Emulator** (`limboemu/l
 
 | Capability | Classic Limbo | Vectras VM | **IsoBox** |
 |---|---|---|---|
-| **Bundled Multi-Arch QEMU** | Separate APK per arch | Requires online bootstrap | **`x86_64`, `ppc`, `aarch64`, `arm` + `qemu-img` offline inside 89.80 MB APK** |
+| **Bundled Multi-Arch QEMU** | Separate APK per arch | Requires online bootstrap | **`x86_64`, `ppc`, `aarch64`, `arm` + `qemu-img` offline inside 115.64 MB APK** |
 | **Audio Pipeline** | Legacy `-soundhw` / SDL | `-audiodev wav` 48 kHz + `AudioTrack` (`4× minBuf`) | **`48 kHz` fixed-settings PCM (`out.fixed-settings=on`), `4×` ring buffer, `THREAD_PRIORITY_URGENT_AUDIO`, `LOW_LATENCY`, drift catch-up, live volume & 5-band Clarity EQ** |
 | **Legacy Audio Cards** | Basic | `hda-duplex`, `ac97`, `es1370`, `sb16`, `cs4231a`, `adlib` | **Full set incl. `cs4231a` (auto-upgraded to `intel-hda` on ARM/PPC)** |
 | **TCG & Memory Stability** | Single-thread / legacy `-tb-size` | MTTCG on 64-bit | **`-accel tcg,thread=multi,tb-size=…` (scales to `1024 MB`), `-overcommit mem-lock=off`, `detect-zeroes=on`, `aio=threads`, `cache=writeback`** |
@@ -65,17 +62,12 @@ We studied the open-source implementations of **Limbo PC Emulator** (`limboemu/l
 - Outputs native **48 kHz 16-bit stereo PCM** with `out.fixed-settings=on` directly into Android's native `AudioFlinger` mixer rate — avoiding continuous software resampling.
 - Runs on `Process.THREAD_PRIORITY_URGENT_AUDIO` with a `4× minBuffer` aligned ring buffer, `PERFORMANCE_MODE_LOW_LATENCY` (graceful fallback on older OEMs), automatic drift catch-up (`> 0.68s` lag), live **Mute / 50% / 100%** volume chips, and an optional **Clarity EQ** boost right inside the running VM sheet.
 
-### Material 3 Expressive 3D PC Workbench (Sculpted PBR)
-- Airy light-mode **Material 3 Expressive** pastel cyclorama with sculptural backdrop forms, oiled **American walnut** desktop & slats, dark slate-lavender **wool felt** desk pad, deep obsidian **brushed gunmetal** chassis, grounded radial contact shadows, `ACESFilmic` studio lighting (`exposure 0.98`), floating pill dock, and responsive mobile header (verified zero clipping on `390×844` portrait).
-- **14 sculpted Blender 4.0 `.glb` models** (`136` batched draw calls, `~59k` tris, packed UV decal atlases) + 5 seamless **PBR textures** (`walnut.jpg`, `wool_felt.jpg`, `brushed_gunmetal.jpg`, pixel-aligned 2048×2048 `mb_pcb.jpg` + `mb_bump.jpg`):
-  - **Motherboard (`mb_heatsink.glb`)**: stepped faceted rear I/O shroud, curved copper VRM bridge heatpipe, 12-phase rounded ferrite chokes & indigo-banded solid caps, multi-piece AM5 steel ILM + curved tension lever, 4× keyed DDR5 DIMM slots, steel-armored PCIe x16 slot, angular chipset heatsink, CR2032 CMOS clip, and stacked rear I/O ports.
-  - **CPU (`cpu_chip.glb`)**: scalloped 8-wing brushed-nickel AM5 IHS with laser-etched `ISOBOX` top & SMD capacitor arrays.
-  - **GPU (`gpu_rtx.glb`)**: hourglass titanium-gunmetal unibody, 42-fin vapor-chamber stack, 4 NURBS-swept copper heatpipes, vented flow-through `ISOBOX RTX` backplate, glass-facing recessed 12VHPWR 16-pin socket w/ gold pins, dual-slot perforated DP/HDMI bracket, and twin curved airfoil 11-blade fans.
-  - **Cooler, Memory, Storage & PSU**: `ISOBOX D620` 26-fin tower cooler w/ 6 curved copper U-loop pipes & 12 hex caps, `DDR5-6400` RAM w/ frosted top diffuser, `ISOBOX PRO 2TB` NVMe heatsink, `ISOBOX EVO 2TB` SATA SSD, `ISOBOX PRIME 850W` PSU w/ IEC C14 & red rocker switch, and twisted airfoil 11-blade fans.
-  - **Peripherals & Rear Routing**: Studio CNC aluminum monitor w/ Boolean oval stand cable hole (DP cable routes straight from GPU port #2), 6° CNC 65% keyboard w/ brass rear weight + 66 dished legend keycaps + rotary knob, Subsurf ergonomic mouse w/ thumb buttons, ceramic gateway, and framed rear chassis cutouts.
-- **Interactive 9-Part PC Assembly**: physically remove or snap back **CPU**, **Tower Cooler**, **DDR5 RAM**, **NVMe SSD**, **2.5" SATA SSD**, **GPU**, **Chassis Fans (×5)**, **Modular PSU**, and **Braided Power Cables** with smooth slide-in animations, **Assembly Progress %**, **CPU Temp**, and **Fan RPM** readouts.
-- **Live POST Diagnostics**: press the physical Power button on top of the PC case with a required part missing to trigger real POST errors (`00 No CPU`, `53 No RAM`, `Thermal Alert`, `No Power`) and BIOS beep codes.
-- **Recessed Studio Monitor & Direct UV Mouse**: 4-sided chamfered bezel cavity, anti-glare cover glass sheen, chin status LED, dynamic backlight spilling onto the felt mat, and live UV-mapped mouse tracking/clicking/double-clicking/right-clicking straight onto QEMU.
+### Godot 4.8-stable 3D PC Simulator (WebGL2 PBR)
+- Real **Godot 4.8-stable** game engine (`GL Compatibility`, single-threaded WebGL2 — zero `SharedArrayBuffer` required, runs natively inside Android `WebViewAssetLoader`), `ACES` tonemapping, `2× MSAA`, soft PCF shadows, subtle glow, wrapped in a light-mode **Material 3 Expressive** floating pill UI.
+- Real **Poly Haven CC0** studio HDRI (`studio_small_09`) + **ambientCG CC0** 1K PBR sets (`Wood067` walnut, `Metal046B` anodized charcoal, `Metal009` brushed steel with `Color`/`NormalGL`/`Roughness` maps).
+- Verified **MIT-licensed real-world PC hardware GLBs** ([`Wissemm697/pc-builder`](https://github.com/Wissemm697/pc-builder)): ATX motherboard (`A1 A2 B1 B2`, `ATX_24P`, debug LEDs, AM5 ILM), scalloped `8 Cores | 16 Threads` AM5 CPU, tower cooler w/ wire fan clips & swept 7-blade fan, dual-fan flow-through GPU w/ exposed chrome heatpipes, `1TB` NVMe w/ QR code, DDR5 DIMMs, `750W 80+ GOLD` PSU, and 5× swept 120mm chassis fans.
+- Custom Fractal North oiled walnut front slats, Studio CNC aluminum monitor (live QEMU frames + oval stand hole), 6° CNC 65% keyboard w/ brass knob, Subsurf ergonomic mouse, ceramic gateway, and braided charcoal/lavender cables.
+- Interactive **9-part PC Assembly**, CPU temp/fan RPM readout, and live POST diagnostics (`00 No CPU`, `53 No RAM`, `Thermal Alert`, `No Power`).
 
 ### Built-In Store, Hot-Swap & Peripherals
 - **4-Stream Parallel ISO Store**: A–Z catalog with **Windows**, **Linux**, **Android x86**, **Servers** (`AlmaLinux`, `Alpine Virt`, `Debian`, `Fedora Server`, `NetBSD`, `OpenBSD`, `Oracle Linux`, `TrueNAS SCALE`), **ARM / PPC** (`Alpine ARM64`, `Debian ARM64`, `Ubuntu Server ARM64`, `Adélie PPC`, `Void PPC`), and **Drivers**.
@@ -122,8 +114,8 @@ flowchart LR
 |---|---|
 | **Package ID** | `com.isobox.vm` |
 | **Version** | `1.0.0` (`versionCode = 1`) |
-| **APK Size** | **89.80 MB** (`94,160,272` bytes, uncompressed `.tgz` / `.glb` assets) |
-| **APK SHA-256** | `524683099eec8442b730c3de18bd6290667cc64806cf89cfcee237c0e7675ffc` |
+| **APK Size** | **115.64 MB** (`121,262,092` bytes, under `210 MB` limit) |
+| **APK SHA-256** | `94632c03f7e7b6740a277463a4560250ee7a97e3f395bf25d28de36b5729a071` |
 | **Android Support** | Android 8.0+ (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 36`) |
 | **Host ABI** | `arm64-v8a` (bundled PRoot + Alpine Linux 3.21.3 `aarch64`) |
 | **Bundled QEMU** | `9.1.2-r1` (`x86_64`, `ppc`, `aarch64`, `arm`, `qemu-img`) |
@@ -131,7 +123,7 @@ flowchart LR
 | **Bundled Display Modules** | `hw-display-virtio-vga.so`, `hw-display-virtio-gpu.so`, `hw-display-virtio-gpu-pci.so`, `hw-display-qxl.so` |
 | **Audio Engine** | 48 kHz / 16-bit / Stereo PCM, `4×` buffer, `URGENT_AUDIO`, optional 5-band Clarity EQ |
 | **UI Stack** | Jetpack Compose BOM `2025.06.00`, Material 3 Expressive (`1.4.0-alpha18`), `graphics-shapes` |
-| **3D Studio** | Three.js `r147` (offline) + 14 Blender `4.0.2` `.glb` models + Web Audio API foley |
+| **3D Game Engine** | **Godot 4.8-stable** (WebGL2 single-threaded: `index.wasm` 10.47 MB zipped, `index.pck` 18.33 MB zipped) + MIT/CC0 real hardware models & HDRI |
 | **ISO Downloader** | 4-stream parallel HTTP Range (`RandomAccessFile`, 128 KB buffers, resume fallback) |
 | **RAM Range** | `1 MB` (MS-DOS / Win 95) up to device-safe max (up to `32 GB` cap) |
 | **Storage Formats** | `.iso`, `.img`, `.raw`, `.qcow2`, `.vmdk`, `.vdi`, `.vhd`, `.vhdx`, `.ima`, `.flp`, `.vfd` |
@@ -208,4 +200,4 @@ Contributions, bug reports, and pull requests are welcome!
 
 ## License
 
-Released under the [MIT License](LICENSE). Third-party open-source components (QEMU, Alpine Linux, PRoot, EDK2, Three.js) remain subject to their respective licenses. Inspired by engineering patterns from [Limbo PC Emulator](https://github.com/limboemu/limbo) and [Vectras VM](https://github.com/xoureldeen/Vectras-VM-Android).
+Released under the [MIT License](LICENSE). Third-party open-source components (QEMU, Alpine Linux, PRoot, EDK2, Godot 4.8) remain subject to their respective licenses. 3D hardware models adapted from [`Wissemm697/pc-builder`](https://github.com/Wissemm697/pc-builder) (MIT), studio HDRIs from [Poly Haven](https://polyhaven.com/) (CC0), and PBR maps from [ambientCG](https://ambientcg.com/) (CC0) — full manifest in [CREDITS.md](tools/references/CREDITS.md). Inspired by engineering patterns from [Limbo PC Emulator](https://github.com/limboemu/limbo) and [Vectras VM](https://github.com/xoureldeen/Vectras-VM-Android).
